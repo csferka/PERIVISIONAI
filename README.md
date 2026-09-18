@@ -9,8 +9,10 @@ The system-design PDF is the source of truth for scope and behaviour.
 ## Layout
 
 - `backend/` — FastAPI + SQLAlchemy 2 + Alembic (Python 3.11)
-- `web/` — Next.js doctor dashboard (App Router, TanStack Query, Recharts)
-- `mobile/` — Flutter mother app *(not started)*
+- `web/` — Next.js: doctor dashboard (`/`) **and** the mother app (`/m`, phone-sized)
+
+The mother app was built as a mobile web app instead of Flutter (team decision, 2026-09-19:
+Flutter SDK unavailable on the build machine, demo on 2026-09-20). It uses the same API.
 
 ## Run
 
@@ -25,12 +27,17 @@ make api-dev        # http://localhost:8080/docs
 
 Or everything in Docker: `make up` (the API migrates on start; seed separately).
 
-Dashboard (needs the API on :8080):
+Web (needs the API on :8080; Next proxies `/api/v1` to it, so the browser only ever
+talks to one origin):
 
 ```bash
 cd web && npm install && cp .env.example .env.local
-npm run dev         # http://localhost:3000  (the API's CORS allows this origin)
+npm run build && npm run start -- -H 0.0.0.0 -p 3000
 ```
+
+- Doctor dashboard: http://localhost:3000
+- Mother app: http://localhost:3000/m — on the demo phone, open `http://<laptop-LAN-IP>:3000/m`
+  (phone and laptop on the same Wi-Fi; `ipconfig getifaddr en0` prints the IP)
 
 Ports are shifted from the defaults because another local stack already uses them.
 

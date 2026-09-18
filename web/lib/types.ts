@@ -203,3 +203,55 @@ export interface SymptomOption {
   emoji: string | null;
   urgent_section: boolean;
 }
+
+// ---------------------------------------------------------------- mother app (no zones here)
+
+export interface DoctorPublic {
+  id: string;
+  full_name: string;
+  phone: string;
+  specialization: string | null;
+}
+
+export interface PatientMe {
+  role: "patient";
+  id: string;
+  email: string;
+  full_name: string | null;
+  onboarding: { doctor_bound: boolean; pregnancy_created: boolean; consent_given: boolean };
+}
+
+export interface PregnancyHome {
+  id: string;
+  lmp_date: string;
+  due_date: string;
+  pregnancy_number: number;
+  week: number;
+  day: number;
+  progress: number;
+  doctor: DoctorPublic;
+  clinic: Clinic;
+}
+
+export interface RedeemResult {
+  doctor: DoctorPublic;
+  clinic: Clinic;
+}
+
+export type HealthKind = "chronic" | "past_complication" | "allergy";
+
+export interface HealthOption {
+  kind: HealthKind;
+  code: string;
+  label_uz: string;
+}
+
+/** POST /symptom-reports response — deliberately without zone or score. */
+export interface ReportResult {
+  report_id: string;
+  urgent: boolean;
+  title_uz: string;
+  message_uz: string;
+  instructions_uz: string[];
+  doctor: DoctorPublic | null;
+}

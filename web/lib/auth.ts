@@ -1,10 +1,15 @@
-// Token storage for the dashboard. localStorage is acceptable for the hackathon build;
-// production would move the refresh token to an httpOnly cookie.
+// Token storage, one namespace per role so the doctor dashboard and the mother app can be
+// signed in side by side on one machine (rehearsals). localStorage is acceptable for the
+// hackathon build; production would move the refresh token to an httpOnly cookie.
 
 import type { TokenPair } from "./types";
 
-const ACCESS = "pzm.access";
-const REFRESH = "pzm.refresh";
+export type Audience = "doctor" | "mother";
+
+const KEYS: Record<Audience, { access: string; refresh: string }> = {
+  doctor: { access: "pzm.access", refresh: "pzm.refresh" },
+  mother: { access: "pzm.m.access", refresh: "pzm.m.refresh" },
+};
 
 function storage(): Storage | null {
   try {
@@ -14,26 +19,26 @@ function storage(): Storage | null {
   }
 }
 
-export function getAccessToken(): string | null {
-  return storage()?.getItem(ACCESS) ?? null;
+export function getAccessToken(audience: Audience = "doctor"): string | null {
+  return storage()?.getItem(KEYS[audience].access) ?? null;
 }
 
-export function getRefreshToken(): string | null {
-  return storage()?.getItem(REFRESH) ?? null;
+export function getRefreshToken(audience: Audience = "doctor"): string | null {
+  return storage()?.getItem(KEYS[audience].refresh) ?? null;
 }
 
-export function saveTokens(tokens: TokenPair): void {
+export function saveTokens(tokens: TokenPair, audience: Audience = "doctor"): void {
   const s = storage();
-  s?.setItem(ACCESS, tokens.access_token);
-  s?.setItem(REFRESH, tokens.refresh_token);
+  s?.setItem(KEYS[audience].access, tokens.access_token);
+  s?.setItem(KEYS[audience].refresh, tokens.refresh_token);
 }
 
-export function clearTokens(): void {
+export function clearTokens(audience: Audience = "doctor"): void {
   const s = storage();
-  s?.removeItem(ACCESS);
-  s?.removeItem(REFRESH);
+  s?.removeItem(KEYS[audience].access);
+  s?.removeItem(KEYS[audience].refresh);
 }
 
-export function isLoggedIn(): boolean {
-  return getAccessToken() !== null;
+export function isLoggedIn(audience: Audience = "doctor"): boolean {
+  return getAccessToken(audience) !== null;
 }
