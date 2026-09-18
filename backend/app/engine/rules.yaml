@@ -1,0 +1,83 @@
+# Perinatal risk rules — the ONLY place clinical thresholds and multipliers live.
+#
+# Source: system design §7 (standard antenatal cut-offs). A clinician can change a number
+# here without touching code; the file is validated on load, so a typo in a measure name
+# or a band that is looser for Red than for Yellow fails loudly instead of being ignored.
+#
+# Not here, by design: per-symptom weights and red-flag week windows. Those live in the
+# `symptom` table (design §8) so they can be retuned without a deploy.
+#
+# Condition keys: gte (>=), gt (>), lte (<=), lt (<), in (one of a list).
+# A band matches if ANY of its conditions matches. Red is checked before Yellow.
+
+version: 1
+
+# Stage 1 — red flags made of several symptoms together (instant Red, scoring skipped).
+# Standalone red flags (bleeding, contractions < 37 wk, fluid leak, no movement >= 24 wk)
+# are flagged per symptom row in the database.
+red_flag_combinations:
+  - code: preeclampsia_pattern
+    label_uz: "Kuchli bosh ogʻrigʻi + koʻrish buzilishi"
+    all_of: [bosh_ogrigi, korish_buzilishi]
+
+# Stage 2 — weighted symptom score = sum(symptom weights) x product(profile multipliers).
+score_bands:
+  red: 8      # score >= 8   -> Red
+  yellow: 4   # score >= 4   -> Yellow, else Green
+
+multipliers:
+  conditions:             # health_condition.code -> factor
+    chronic_hypertension: 1.5
+    diabetes: 1.4
+    previous_preeclampsia: 1.6
+  age:
+    under: 18             # age < 18  -> factor
+    over: 35              # age > 35  -> factor
+    factor: 1.2
+  pregnancy_number:
+    first: 1.1            # pregnancy_number == 1
+    third_or_later: 1.2   # pregnancy_number >= 3
+
+# Stage 3 — clinical thresholds on doctor-entered checkup values. Raise a zone, never lower
+# it (except that a checkup, as the most trusted source, sets the zone from these alone).
+clinical_thresholds:
+  bp_systolic:
+    label_uz: "Sistolik qon bosimi"
+    unit: mmHg
+    red:    {label: "≥ 140",   any_of: [{gte: 140}]}
+    yellow: {label: "130–139", any_of: [{gte: 130}]}
+  bp_diastolic:
+    label_uz: "Diastolik qon bosimi"
+    unit: mmHg
+    red:    {label: "≥ 90",  any_of: [{gte: 90}]}
+    yellow: {label: "85–89", any_of: [{gte: 85}]}
+  hemoglobin:
+    label_uz: "Gemoglobin"
+    unit: g/L
+    red:    {label: "< 90",   any_of: [{lt: 90}]}
+    yellow: {label: "90–109", any_of: [{lt: 110}]}
+  urine_protein:
+    label_uz: "Siydikda oqsil"
+    unit: ""
+    red:    {label: "≥ 1+",  any_of: [{in: ["1+", "2+", "3+"]}]}
+    yellow: {label: "trace", any_of: [{in: ["trace"]}]}
+  blood_glucose:
+    label_uz: "Nahorgi qon shakari"
+    unit: mmol/L
+    red:    {label: "≥ 7.0",   any_of: [{gte: 7.0}]}
+    yellow: {label: "5.1–6.9", any_of: [{gte: 5.1}]}
+  fetal_heart_rate:
+    label_uz: "Homila yurak urishi"
+    unit: bpm
+    red:    {label: "< 110 yoki ≥ 180",          any_of: [{lt: 110}, {gte: 180}]}
+    yellow: {label: "110–119 yoki 161–179",      any_of: [{lt: 120}, {gt: 160}]}
+  weight_gain_per_week:
+    label_uz: "Haftalik vazn ortishi"
+    unit: kg/hafta
+    red:    {label: "> 3 kg", any_of: [{gt: 3}]}
+    yellow: {label: "> 2 kg", any_of: [{gt: 2}]}
+
+weight_gain:
+  # Gain is normalised per week, but over at least this many days, so two checkups a day
+  # apart cannot turn 0.5 kg into "3.5 kg/week".
+  min_interval_days: 7

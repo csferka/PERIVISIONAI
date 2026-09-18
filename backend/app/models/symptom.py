@@ -37,7 +37,8 @@ class SymptomReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UUID(as_uuid=True), ForeignKey("pregnancy.id", ondelete="CASCADE")
     )
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # Both null when scoring failed: the previous zone is kept and the doctor is alerted.
+    # computed_score is null when a red flag short-circuited scoring (zone is then red).
+    # resulting_zone is null only when scoring failed: previous zone kept, doctor alerted.
     computed_score: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     resulting_zone: Mapped[Zone | None] = mapped_column(str_enum(Zone, "zone"))
 

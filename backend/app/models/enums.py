@@ -1,17 +1,7 @@
 from enum import StrEnum
 
-
-class Zone(StrEnum):
-    GREEN = "green"
-    YELLOW = "yellow"
-    RED = "red"
-
-    @property
-    def rank(self) -> int:
-        return _ZONE_RANK[self]
-
-
-_ZONE_RANK = {Zone.GREEN: 0, Zone.YELLOW: 1, Zone.RED: 2}
+# Zone has a single definition in the engine (which must not import models); re-exported here.
+from app.engine.types import Zone  # noqa: F401
 
 
 class PregnancyStatus(StrEnum):
