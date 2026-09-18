@@ -1,4 +1,4 @@
-.PHONY: up down infra migrate seed seed-reset api-dev web-dev web-build web-check test lint
+.PHONY: up down infra migrate seed seed-reset api-dev worker-dev web-dev web-build web-check test lint
 
 PY := backend/.venv/bin/python
 
@@ -24,6 +24,10 @@ seed-reset:
 
 api-dev:
 	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8080
+
+# Background jobs (LLM explanation, push, 30-min Red reminder) on the host.
+worker-dev:
+	cd backend && .venv/bin/rq worker --with-scheduler --url redis://localhost:6380/0 perinatal
 
 test:
 	cd backend && .venv/bin/pytest

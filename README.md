@@ -23,9 +23,15 @@ cd backend && python3.11 -m venv .venv && .venv/bin/pip install -e '.[dev]' && c
 make migrate
 make seed-reset     # deterministic demo data; re-run before every rehearsal
 make api-dev        # http://localhost:8080/docs
+make worker-dev     # background jobs: LLM explanation, push, 30-min Red reminder
 ```
 
-Or everything in Docker: `make up` (the API migrates on start; seed separately).
+The worker needs `ANTHROPIC_API_KEY` in `.env` for the Uzbek "Izoh (AI)" explanations
+(model `claude-opus-5`, server-side refusal fallback on). Without it the job is skipped and
+logged; zones never depend on it. Push (FCM) is logged, not sent: it needs a Firebase
+project and a native app's device tokens.
+
+Or everything in Docker: `make up` (api + worker; the API migrates on start; seed separately).
 
 Web (needs the API on :8080; Next proxies `/api/v1` to it, so the browser only ever
 talks to one origin):

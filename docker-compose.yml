@@ -10,6 +10,7 @@ x-backend-env: &backend-env
   MINIO_BUCKET: ${MINIO_BUCKET:-perinatal-documents}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
   JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me-0123456789}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
   api:
@@ -30,6 +31,18 @@ services:
       timeout: 3s
       retries: 5
       start_period: 15s
+
+  # Design §10: OCR, LLM explanation and push/reminders run here, never in the request.
+  # --with-scheduler runs the delayed 30-minute Red reminders.
+  worker:
+    build: ./backend
+    command: rq worker --with-scheduler --url redis://redis:6379/0 perinatal
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   postgres:
     image: postgres:16-alpine

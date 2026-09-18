@@ -55,3 +55,10 @@ ROUTINE = PatientMessage(
 )
 
 ADVICE_NOTIFICATION_TITLE = "Maslahat"
+
+# After a Yellow/Red checkup (design §13 sequence B: "push advice in Uzbek").
+CHECKUP_ADVICE_TITLE = "Koʻrik natijasi"
+CHECKUP_ADVICE = (
+    "Koʻrik natijalariga koʻra shifokoringiz sizni diqqat bilan kuzatadi. Uning "
+    "tavsiyalariga amal qiling va oʻzingizni yomon his qilsangiz, darhol xabar bering."
+)

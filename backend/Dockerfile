@@ -1,13 +1,19 @@
 FROM python:3.11-slim
 
+# PYTHONPATH makes the source tree importable from every entry point (uvicorn, rq, alembic),
+# not only from ones that add the working directory to sys.path themselves.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app
 
 WORKDIR /app
 
+# Dependencies only (cached layer): install against a stub package, then uninstall the stub
+# so site-packages holds no empty `app` package that would shadow the real source.
 COPY pyproject.toml ./
-RUN mkdir app && touch app/__init__.py && pip install . && rm -rf app build *.egg-info
+RUN mkdir app && touch app/__init__.py && pip install . \
+    && pip uninstall -y perinatal-backend && rm -rf app build *.egg-info
 
 COPY alembic.ini ./
 COPY app ./app

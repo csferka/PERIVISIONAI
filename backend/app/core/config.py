@@ -35,6 +35,19 @@ class Settings(BaseSettings):
     invite_code_days: int = 7
     login_attempts_per_minute: int = 5
 
+    # Background jobs (design §10): OCR, LLM explanation, push + reminders.
+    queue_name: str = "perinatal"
+    red_reminder_minutes: int = 30  # design E7
+
+    # LLM explanation (design §7 stage 4). Unset key => the job is skipped and logged;
+    # zones never depend on it.
+    anthropic_api_key: str | None = None
+    llm_model: str = "claude-opus-5"
+    llm_effort: str = "medium"  # a 2–3 sentence explanation; raise only if evals show a gap
+
+    # Firebase Cloud Messaging service-account JSON. Unset => pushes are logged, not sent.
+    fcm_credentials_file: str | None = None
+
     # Clinic-local time; used for "today" and pregnancy-week arithmetic.
     timezone: str = "Asia/Tashkent"
 
