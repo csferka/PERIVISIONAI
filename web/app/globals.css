@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Design tokens. Zone colours are the reserved STATUS palette (dataviz skill): they are
+   never used for anything but zones, and always appear with a text label. */
+:root {
+  --page: #f6f6f3;
+  --surface: #fcfcfb;
+  --surface-2: #f0efeb;
+  --border: #e3e2dc;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-muted: #898781;
+  --accent: #2a78d6;
+  --accent-ink: #ffffff;
+
+  --zone-green: #0ca30c;
+  --zone-yellow: #fab219;
+  --zone-red: #d03b3b;
+  --zone-none: #b9b8b1;
+  /* Text on tinted zone backgrounds stays in ink, never the zone colour. */
+  --zone-green-bg: #e6f5e6;
+  --zone-yellow-bg: #fef3d8;
+  --zone-red-bg: #fbe7e7;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-zone-green: var(--zone-green);
+  --color-zone-yellow: var(--zone-yellow);
+  --color-zone-red: var(--zone-red);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 rgb(208 59 59 / 0.55); }
+  70% { box-shadow: 0 0 0 8px rgb(208 59 59 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(208 59 59 / 0); }
+}
+.pulse-dot { animation: pulse-dot 1.6s ease-out infinite; }
+
+@keyframes zone-change {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.zone-changed { animation: zone-change 0.6s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot, .zone-changed { animation: none; }
+}

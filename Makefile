@@ -1,4 +1,4 @@
-.PHONY: up down infra migrate seed seed-reset api-dev test lint
+.PHONY: up down infra migrate seed seed-reset api-dev web-dev web-build web-check test lint
 
 PY := backend/.venv/bin/python
 
@@ -30,3 +30,13 @@ test:
 
 lint:
 	cd backend && .venv/bin/ruff check app tests && .venv/bin/ruff format --check app tests
+
+web-dev:
+	cd web && npm run dev
+
+web-build:
+	cd web && npm run build
+
+# Type-check + lint the dashboard.
+web-check:
+	cd web && npx tsc --noEmit && npx eslint .

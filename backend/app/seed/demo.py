@@ -211,11 +211,14 @@ PATIENTS: tuple[DemoPatient, ...] = (
                 ),
                 rules=(
                     {
+                        # Same shape the engine emits (tests/engine/test_seed_consistency).
                         "code": "bp_systolic",
                         "stage": "clinical",
                         "zone": "yellow",
                         "value": 134,
-                        "threshold": "130-139",
+                        "threshold": "130–139",
+                        "unit": "mmHg",
+                        "label_uz": "Sistolik qon bosimi",
                     },
                 ),
                 alert_status=AlertStatus.SEEN,

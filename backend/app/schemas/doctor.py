@@ -140,7 +140,10 @@ class ZonePoint(BaseModel):
 
 
 class CheckupIn(BaseModel):
-    """Design D6: ten clinical fields + notes. Ranges reject typos, not clinical outliers."""
+    """Design D6: ten clinical fields + notes. Ranges reject typos, not clinical outliers.
+
+    Messages are Uzbek: the dashboard shows them to the doctor as-is.
+    """
 
     bp_systolic: int | None = Field(default=None, ge=50, le=260)
     bp_diastolic: int | None = Field(default=None, ge=30, le=180)
@@ -159,11 +162,11 @@ class CheckupIn(BaseModel):
     def _consistent(self) -> Self:
         measured = self.model_dump(exclude={"notes", "performed_at"}, exclude_none=True)
         if not measured:
-            raise ValueError("enter at least one measurement")
+            raise ValueError("Kamida bitta koʻrsatkich kiriting")
         if (self.bp_systolic is None) != (self.bp_diastolic is None):
-            raise ValueError("enter both systolic and diastolic pressure")
+            raise ValueError("Sistolik va diastolik bosimni birga kiriting")
         if self.bp_systolic is not None and self.bp_systolic <= self.bp_diastolic:
-            raise ValueError("systolic pressure must be higher than diastolic")
+            raise ValueError("Sistolik bosim diastolikdan yuqori boʻlishi kerak")
         return self
 
 

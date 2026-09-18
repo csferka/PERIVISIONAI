@@ -295,10 +295,10 @@ def test_weight_gain_is_measured_against_the_previous_checkup(
 @pytest.mark.parametrize(
     ("body", "fragment"),
     [
-        ({}, "at least one measurement"),
-        ({"notes": "only notes"}, "at least one measurement"),
-        ({"bp_systolic": 140}, "both systolic and diastolic"),
-        ({"bp_systolic": 80, "bp_diastolic": 90}, "higher than diastolic"),
+        ({}, "Kamida bitta"),
+        ({"notes": "only notes"}, "Kamida bitta"),
+        ({"bp_systolic": 140}, "birga kiriting"),
+        ({"bp_systolic": 80, "bp_diastolic": 90}, "diastolikdan yuqori"),
         ({"bp_systolic": 1400, "bp_diastolic": 90}, "less than or equal"),
         ({"urine_protein": "lots"}, "Input should be"),
     ],

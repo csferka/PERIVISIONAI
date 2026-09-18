@@ -63,7 +63,7 @@ def test_engine_reproduces_seeded_history(patient: DemoPatient) -> None:
             assert isinstance(entry, Visit)
             values = _clinical(on, entry.values)
             result = evaluate_checkup(CheckupInput(values, checkups[-1] if checkups else None))
-            assert [r.code for r in result.rules] == [r["code"] for r in entry.rules]
+            assert result.rules_json() == list(entry.rules)  # identical, not just same codes
             checkups.append(values)
 
         assert result.zone is entry.zone, (patient.key, entry, result)
