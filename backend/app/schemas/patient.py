@@ -1,0 +1,102 @@
+"""Mother-facing shapes. None of these carries a zone, score or rule (design §3, §9)."""
+
+import uuid
+from datetime import date
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.models.enums import HealthConditionKind
+from app.schemas.auth import Name, Phone
+from app.schemas.directory import ClinicOut, DoctorPublicOut
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+
+
+class ProfileIn(BaseModel):
+    full_name: Name
+    phone: Phone
+    birth_date: date
+    region: Text
+    district: Text
+    mahalla: Text
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+
+class ProfileOut(ProfileIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    email: str
+
+
+class HealthConditionIn(BaseModel):
+    kind: HealthConditionKind
+    code: str = Field(max_length=80)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class HealthConditionsIn(BaseModel):
+    """The complete list; replaces whatever was stored. Empty means "none"."""
+
+    conditions: list[HealthConditionIn] = Field(max_length=40)
+
+
+class HealthConditionOut(HealthConditionIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    label_uz: str
+
+
+class HealthOptionOut(BaseModel):
+    kind: HealthConditionKind
+    code: str
+    label_uz: str
+
+
+class ConsentOut(BaseModel):
+    consent_at: str
+
+
+class PregnancyIn(BaseModel):
+    lmp_date: date
+    due_date: date | None = None  # computed as LMP + 280 days when omitted
+    pregnancy_number: int = Field(ge=1, le=20)
+
+
+class PregnancyOut(BaseModel):
+    """Home screen header: "24-hafta, 3-kun" and progress to the due date."""
+
+    id: uuid.UUID
+    lmp_date: date
+    due_date: date
+    pregnancy_number: int
+    week: int
+    day: int
+    progress: float  # 0..1 from LMP to due date
+    doctor: DoctorPublicOut
+    clinic: ClinicOut
+
+
+class SymptomOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    label_uz: str
+    emoji: str | None
+    urgent_section: bool  # render under "Shoshilinch belgilar"
+
+
+class SymptomReportIn(BaseModel):
+    symptom_ids: list[uuid.UUID] = Field(min_length=1, max_length=40)
+
+
+class SymptomReportOut(BaseModel):
+    """Deliberately no zone: design §9 — advice text and `urgent`, never the colour."""
+
+    report_id: uuid.UUID
+    urgent: bool
+    title_uz: str
+    message_uz: str
+    instructions_uz: list[str]
+    doctor: DoctorPublicOut | None  # present when urgent: tap-to-call on the emergency screen
