@@ -1,10 +1,12 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Settings come from the environment first, then the repo-root .env (for host-side runs).
 _ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
+DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me-0123456789"
 
 
 class Settings(BaseSettings):
@@ -25,12 +27,26 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000"
 
+    # Auth (design §11). The default secret is refused outside development.
+    jwt_secret: str = DEV_JWT_SECRET
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 30
+    refresh_token_days: int = 30
+    invite_code_days: int = 7
+    login_attempts_per_minute: int = 5
+
     # Clinic-local time; used for "today" and pregnancy-week arithmetic.
     timezone: str = "Asia/Tashkent"
 
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def _no_dev_secret_outside_development(self) -> "Settings":
+        if self.app_env != "development" and self.jwt_secret == DEV_JWT_SECRET:
+            raise ValueError("JWT_SECRET must be set outside development")
+        return self
 
 
 @lru_cache

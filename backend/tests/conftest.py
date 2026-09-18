@@ -1,17 +1,21 @@
 """Tests run against a throwaway database next to the dev one (needs `make infra`)."""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.db.session import get_session
+from app.main import app
 
-BACKEND_DIR = __import__("pathlib").Path(__file__).resolve().parents[1]
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
 def _recreate_database(name: str) -> str:
@@ -55,3 +59,12 @@ def session(engine: Engine) -> Iterator[Session]:
         with Session(bind=conn, join_transaction_mode="create_savepoint") as s:
             yield s
         trans.rollback()
+
+
+@pytest.fixture
+def client(session: Session) -> Iterator[TestClient]:
+    """API client whose requests share the rolled-back test session."""
+    app.dependency_overrides[get_session] = lambda: session
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()

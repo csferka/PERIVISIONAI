@@ -9,6 +9,7 @@ x-backend-env: &backend-env
   MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-perinatal_dev_only}
   MINIO_BUCKET: ${MINIO_BUCKET:-perinatal-documents}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me-0123456789}
 
 services:
   api:
