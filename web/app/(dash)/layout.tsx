@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
+import { AlarmStatus, UrgentAlarmBanner } from "@/components/alerts/UrgentAlarm";
 import { cx, Loading } from "@/components/ui";
 import { useAlerts, useMe } from "@/hooks/queries";
+import { urgentAlerts, useUrgentAlarm } from "@/hooks/useUrgentAlarm";
 import { clearTokens, isLoggedIn } from "@/lib/auth";
 
 const NAV = [
@@ -36,6 +38,8 @@ function Shell({ pathname, children }: { pathname: string; children: ReactNode }
   const me = useMe();
   const alerts = useAlerts("open");
   const unhandled = alerts.data?.meta.unhandled ?? 0;
+  const urgent = urgentAlerts(alerts.data?.alerts);
+  const alarm = useUrgentAlarm(urgent);
 
   function logout() {
     clearTokens();
@@ -75,11 +79,15 @@ function Shell({ pathname, children }: { pathname: string; children: ReactNode }
             );
           })}
         </nav>
+        <AlarmStatus audioReady={alarm.audioReady} />
         <button onClick={logout} className="m-3 rounded-lg px-3 py-2 text-left text-sm text-ink-2 hover:bg-surface-2">
           Chiqish
         </button>
       </aside>
-      <main className="min-w-0 flex-1 px-8 py-6">{children}</main>
+      <div className="min-w-0 flex-1">
+        <UrgentAlarmBanner urgent={urgent} audioReady={alarm.audioReady} rings={alarm.rings} />
+        <main className="px-8 py-6">{children}</main>
+      </div>
     </div>
   );
 }
