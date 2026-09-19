@@ -34,6 +34,7 @@ class AlertKind(StrEnum):
     ZONE_YELLOW = "zone_yellow"
     SCORING_FAILED = "scoring_failed"
     APPOINTMENT_DECLINED = "appointment_declined"
+    DOCUMENTS_UPLOADED = "documents_uploaded"  # review + compare with the previous visit
 
 
 class AlertStatus(StrEnum):
@@ -62,6 +63,7 @@ class DocumentType(StrEnum):
 
 
 class OcrStatus(StrEnum):
+    STORED = "stored"  # OCR switched off: kept for the doctor to read and compare
     PENDING = "pending"
     PROCESSING = "processing"
     DONE = "done"

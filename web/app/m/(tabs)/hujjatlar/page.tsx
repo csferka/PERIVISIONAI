@@ -24,7 +24,10 @@ const VALUE_LABEL: Record<string, string> = {
 };
 
 function Status({ doc }: { doc: MotherDocument }) {
+  if (doc.reviewed_at) return <p className="text-xs text-ink-2">Shifokoringiz koʻrib chiqdi</p>;
   switch (doc.ocr_status) {
+    case "stored":
+      return <p className="text-xs text-ink-2">Shifokoringizga yuborildi</p>;
     case "pending":
     case "processing":
       return <p className="text-xs text-ink-muted">Oʻqilmoqda…</p>;

@@ -282,7 +282,70 @@ TABLE_ORDER = (
     "doctor_action",
     "appointment",
     "notification",
+    "document",
 )
+
+# A previous visit's documents (~a month ago, already reviewed), so the doctor's
+# "compare with last visit" page has something on the left when she uploads live.
+# (patient key, name, doc_type, days ago, lines printed on the generated image)
+DEMO_DOCUMENTS: tuple[tuple[str, str, str, int, tuple[str, ...]], ...] = (
+    (
+        "zulfiya",
+        "lab",
+        "lab",
+        30,
+        (
+            "Urganch Oilaviy Klinikasi",
+            "Umumiy qon tahlili",
+            "Gemoglobin      119 g/L",
+            "Leykotsitlar    6.8",
+            "Qand (nahorgi)  4.5 mmol/L",
+        ),
+    ),
+    (
+        "zulfiya",
+        "utt",
+        "utt",
+        30,
+        (
+            "UTT xulosasi",
+            "Homila: bitta, tirik",
+            "Holati: boshi bilan",
+            "Yurak urishi: 146",
+            "Platsenta: oldingi devorda",
+        ),
+    ),
+    (
+        "nilufar",
+        "lab",
+        "lab",
+        29,
+        (
+            "Urganch Oilaviy Klinikasi",
+            "Umumiy qon tahlili",
+            "Gemoglobin      116 g/L",
+            "Leykotsitlar    7.1",
+            "Qand (nahorgi)  4.8 mmol/L",
+        ),
+    ),
+    (
+        "nilufar",
+        "utt",
+        "utt",
+        29,
+        (
+            "UTT xulosasi",
+            "Homila: bitta, tirik",
+            "Holati: boshi bilan",
+            "Yurak urishi: 142",
+            "Suv miqdori: meʼyorida",
+        ),
+    ),
+)
+
+
+def document_key(pregnancy_id: uuid.UUID, name: str) -> str:
+    return f"{pregnancy_id}/seed-{name}.jpg"
 
 
 def _score(symptoms: tuple[str, ...], multipliers: tuple[tuple[str, Decimal], ...]) -> Decimal:
@@ -578,6 +641,18 @@ def _build_patient(
             "created_at": joined,
         },
     )
+
+    for patient_key, name, doc_type, days_ago, _ in DEMO_DOCUMENTS:
+        if patient_key != p.key:
+            continue
+        uploaded = now - timedelta(days=days_ago)
+        rows.add("document", {
+            "id": sid(f"document:{p.key}:{name}"), "pregnancy_id": pregnancy_id,
+            "file_url": document_key(pregnancy_id, name), "doc_type": doc_type,
+            "is_handwritten": None, "ocr_status": "stored", "extracted_values": None,
+            "uploaded_at": uploaded, "reviewed_at": uploaded + timedelta(hours=5),
+            "created_at": uploaded,
+        })  # fmt: skip
 
     days_ahead, status = p.appointment
     appointment_id = sid(f"appointment:{p.key}")

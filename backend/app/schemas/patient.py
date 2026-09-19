@@ -143,6 +143,7 @@ class MotherDocumentOut(BaseModel):
     id: uuid.UUID
     doc_type: DocumentType
     uploaded_at: datetime
+    reviewed_at: datetime | None  # "Shifokoringiz koʻrib chiqdi"
     is_handwritten: bool | None
     ocr_status: OcrStatus
     extracted_values: dict[str, Any] | None

@@ -10,11 +10,14 @@ export function AuthImage({
   alt,
   className,
   onOpen,
+  fit = "cover",
 }: {
   load: () => Promise<Blob>;
   alt: string;
   className?: string;
   onOpen?: (url: string) => void;
+  /** "contain" shows the whole image (documents being read); "cover" crops to fill (thumbnails). */
+  fit?: "cover" | "contain";
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -44,7 +47,7 @@ export function AuthImage({
     <img
       src={url}
       alt={alt}
-      className={cx("object-cover", onOpen && "cursor-zoom-in", className)}
+      className={cx(fit === "contain" ? "bg-white object-contain" : "object-cover", onOpen && "cursor-zoom-in", className)}
       onClick={onOpen ? () => onOpen(url) : undefined}
     />
   );

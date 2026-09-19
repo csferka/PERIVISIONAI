@@ -2,7 +2,12 @@
 
 export type Zone = "green" | "yellow" | "red";
 export type AlertStatus = "new" | "seen" | "handled";
-export type AlertKind = "zone_red" | "zone_yellow" | "scoring_failed" | "appointment_declined";
+export type AlertKind =
+  | "zone_red"
+  | "zone_yellow"
+  | "scoring_failed"
+  | "appointment_declined"
+  | "documents_uploaded";
 export type ZoneSource = "initial" | "symptom_report" | "checkup";
 export type UrineProtein = "negative" | "trace" | "1+" | "2+" | "3+";
 export type FetalPosition = "cephalic" | "breech" | "transverse" | "unknown";
@@ -63,6 +68,7 @@ export interface Alert {
   rules: FiredRule[];
   explanation_uz: string | null;
   appointment_at: string | null;
+  new_documents: number | null;
 }
 
 export interface AlertsMeta {
@@ -136,6 +142,7 @@ export interface PatientDetail {
     id: string;
     doc_type: string;
     uploaded_at: string;
+    reviewed_at: string | null;
     is_handwritten: boolean | null;
     ocr_status: string;
     extracted_values: Record<string, unknown> | null;
@@ -343,7 +350,7 @@ export interface InboxItem {
 }
 
 export type DocType = "booklet" | "lab" | "utt";
-export type OcrStatus = "pending" | "processing" | "done" | "skipped_handwritten" | "failed";
+export type OcrStatus = "stored" | "pending" | "processing" | "done" | "skipped_handwritten" | "failed";
 
 export interface ExtractedValue {
   value: number;
@@ -355,7 +362,26 @@ export interface MotherDocument {
   id: string;
   doc_type: DocType;
   uploaded_at: string;
+  reviewed_at: string | null;
   is_handwritten: boolean | null;
   ocr_status: OcrStatus;
   extracted_values: Record<string, ExtractedValue> | null;
+}
+
+export interface ReviewDocument {
+  id: string;
+  doc_type: DocType;
+  uploaded_at: string;
+  reviewed_at: string | null;
+}
+
+export interface VisitDocuments {
+  started_at: string;
+  documents: ReviewDocument[];
+}
+
+export interface DocumentComparison {
+  current: VisitDocuments | null;
+  previous: VisitDocuments | null;
+  unreviewed: number;
 }

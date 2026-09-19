@@ -1,9 +1,13 @@
 """Document upload, owner-scoped access, and the printed-only OCR rule."""
 
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core import clock
+from app.core.config import get_settings
 from app.engine import Zone
 from app.models import Doctor, Document
 from app.models.enums import OcrStatus
@@ -22,6 +26,13 @@ def fake_storage(monkeypatch) -> dict[str, bytes]:
     monkeypatch.setattr(storage, "put", lambda key, data, ct: blobs.__setitem__(key, data))
     monkeypatch.setattr(storage, "get", lambda key: blobs[key])
     return blobs
+
+
+@pytest.fixture(autouse=True)
+def _restore_ocr_setting():
+    before = get_settings().ocr_enabled
+    yield
+    get_settings().ocr_enabled = before
 
 
 @pytest.fixture(autouse=True)
@@ -52,20 +63,36 @@ def _upload(
 # --------------------------------------------------------------------------- upload + access
 
 
-def test_upload_stores_file_and_queues_ocr(
+@pytest.fixture
+def ocr_on(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "ocr_enabled", True)
+
+
+def test_upload_stores_file_without_ocr_by_default(
     client: TestClient, session: Session, fake_storage, enqueued
 ) -> None:
+    """OCR is off (team decision): the photo is stored for the doctor to read himself."""
     _, patient, pregnancy = _mother(session)
 
     res = _upload(client, patient)
 
     assert res.status_code == 201
     doc = res.json()["data"]
-    assert doc["ocr_status"] == "pending" and doc["doc_type"] == "lab"
+    assert doc["ocr_status"] == "stored" and doc["doc_type"] == "lab"
+    assert doc["reviewed_at"] is None
     [key] = fake_storage
     assert key.startswith(f"{pregnancy.id}/") and fake_storage[key] == JPEG
-    [(job, ids)] = enqueued
-    assert job == "ocr_document" and str(ids["document_id"]) == doc["id"]
+    assert [job for job, _ in enqueued] == ["push_doctor"]  # the review entry, no OCR job
+
+
+def test_upload_queues_ocr_when_enabled(
+    client: TestClient, session: Session, enqueued, ocr_on
+) -> None:
+    _, patient, _ = _mother(session)
+    doc = _upload(client, patient).json()["data"]
+
+    assert doc["ocr_status"] == "pending"
+    assert ("ocr_document", doc["id"]) in [(j, str(ids.get("document_id"))) for j, ids in enqueued]
     listed = client.get(f"{API}/documents", headers=bearer(patient)).json()["data"]
     assert [d["id"] for d in listed] == [doc["id"]]
 
@@ -126,7 +153,9 @@ PRINTED_WORDS = [OcrWord(w, 91.0) for w in PRINTED_TEXT.split()]  # 13 confident
 SCRAWL = [OcrWord(w, 31.0) for w in ["~r", "Hb", "1O4", "q"]]
 
 
-def _doc(client: TestClient, session: Session, doc_type: str = "lab"):
+def _doc(client: TestClient, session: Session, doc_type: str = "lab", *, ocr: bool = True):
+    if ocr:
+        get_settings().ocr_enabled = True  # restored by the autouse fixture below
     _, patient, pregnancy = _mother(session, zone=Zone.YELLOW)
     doc_id = _upload(client, patient, doc_type=doc_type).json()["data"]["id"]
     return session.get_one(Document, doc_id), pregnancy
@@ -223,3 +252,88 @@ def test_parse_values_across_languages() -> None:
     assert values["blood_glucose"]["value"] == 4.9
     assert values["urine_protein"]["value"] == 0.1
     assert ocr.parse_values("Белок: отр.\nЛейкоциты 5") == {}
+
+
+# --------------------------------------------------------------------------- doctor review
+
+
+def _alerts(client: TestClient, doctor) -> list[dict]:
+    return client.get(f"{API}/doctor/alerts", headers=bearer(doctor)).json()["data"]
+
+
+def test_one_review_entry_per_visit_and_no_alarm(
+    client: TestClient, session: Session, enqueued
+) -> None:
+    doctor, patient, _ = _mother(session)
+    for doc_type in ("lab", "utt", "booklet"):
+        assert _upload(client, patient, doc_type=doc_type).status_code == 201
+
+    [entry] = _alerts(client, doctor)
+    assert entry["kind"] == "documents_uploaded" and entry["new_documents"] == 3
+    assert entry["zone"] is None and entry["current_zone"] == "green"  # not urgent, no zone
+    assert [job for job, _ in enqueued].count("push_doctor") == 1  # notified once, not per photo
+
+
+def test_compare_groups_uploads_into_visits(client: TestClient, session: Session) -> None:
+    doctor, patient, pregnancy = _mother(session)
+    now = clock.now()
+    for days_ago, doc_type in ((33, "lab"), (32, "utt"), (2, "lab"), (0, "booklet")):
+        session.add(
+            Document(
+                pregnancy_id=pregnancy.id,
+                file_url=f"{pregnancy.id}/{days_ago}.jpg",
+                doc_type=doc_type,
+                uploaded_at=now - timedelta(days=days_ago),
+                ocr_status="stored",
+                reviewed_at=now if days_ago > 30 else None,
+            )
+        )
+    session.flush()
+
+    data = client.get(
+        f"{API}/doctor/patients/{patient.id}/documents/compare", headers=bearer(doctor)
+    ).json()["data"]
+
+    assert [d["doc_type"] for d in data["current"]["documents"]] == ["booklet", "lab"]
+    assert [d["doc_type"] for d in data["previous"]["documents"]] == ["lab", "utt"]
+    assert data["unreviewed"] == 2
+
+
+def test_first_visit_has_nothing_to_compare_with(client: TestClient, session: Session) -> None:
+    doctor, patient, _ = _mother(session)
+    _upload(client, patient)
+    data = client.get(
+        f"{API}/doctor/patients/{patient.id}/documents/compare", headers=bearer(doctor)
+    ).json()["data"]
+    assert data["previous"] is None and len(data["current"]["documents"]) == 1
+
+
+def test_reviewed_closes_the_entry_and_tells_the_mother(
+    client: TestClient, session: Session
+) -> None:
+    doctor, patient, _ = _mother(session)
+    _upload(client, patient)
+    _upload(client, patient, doc_type="utt")
+
+    res = client.post(
+        f"{API}/doctor/patients/{patient.id}/documents/review", headers=bearer(doctor)
+    )
+
+    assert res.json()["data"] == {"reviewed": 2}
+    assert _alerts(client, doctor) == []  # handled
+    mine = client.get(f"{API}/documents", headers=bearer(patient)).json()["data"]
+    assert all(d["reviewed_at"] for d in mine)
+    # A later upload opens a fresh entry for the next visit.
+    _upload(client, patient)
+    assert [a["new_documents"] for a in _alerts(client, doctor)] == [1]
+
+
+def test_compare_and_review_are_owner_only(client: TestClient, session: Session) -> None:
+    _, patient, _ = _mother(session)
+    stranger = make_doctor(session)
+    _upload(client, patient)
+    base = f"{API}/doctor/patients/{patient.id}/documents"
+
+    assert client.get(f"{base}/compare", headers=bearer(stranger)).status_code == 404
+    assert client.post(f"{base}/review", headers=bearer(stranger)).status_code == 404
+    assert client.get(f"{base}/compare", headers=bearer(patient)).status_code == 403

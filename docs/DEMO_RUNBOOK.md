@@ -37,7 +37,12 @@ ipconfig getifaddr en0                     # laptop IP for the phone
 | 6 | Projector | *Yangi koʻrik* → systolic **142**, diastolic **94** → *Saqlash*. Badge turns **Qizil**; reason `≥ 140` shown. | "The checkup is the most trusted input; it moves the zone, with its reason." |
 | 7 | — | Close. | "The system never guesses, never diagnoses, never reads a doctor's handwriting. It watches, and escalates to a human within seconds." |
 
-Optional if time allows: *Qabulga yozish* on Zulfiya → phone *Xabarlar* → *Tasdiqlash*.
+Optional if time allows:
+- *Qabulga yozish* on Zulfiya → phone *Xabarlar* → *Tasdiqlash*.
+- Phone *Hujjatlar* → camera → *Tahlil natijasi* → the doctor's inbox shows *Yangi hujjatlar
+  yuklandi* (quietly, no alarm) → *Solishtirish*: last visit and this visit side by side →
+  *Koʻrib chiqdim*. Say: "No OCR guessing — the doctor reads and compares; the system makes
+  sure he knows there is something new to compare."
 
 ## If something breaks
 

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Card, Chip } from "@/components/ui";
 import { AuthImage } from "@/components/ui/AuthImage";
 import { api } from "@/lib/api";
@@ -74,61 +76,39 @@ export function LatestCheckup({ checkup }: { checkup: CheckupView | null }) {
 }
 
 const DOC_TYPE: Record<string, string> = { booklet: "Daftarcha", lab: "Tahlil", utt: "UTT" };
-const VALUE_LABEL: Record<string, string> = {
-  hemoglobin: "Gemoglobin",
-  blood_glucose: "Qand",
-  urine_protein: "Siydikda oqsil",
-};
 
-function docNote(d: PatientDetail["documents"][number]): string {
-  switch (d.ocr_status) {
-    case "skipped_handwritten":
-      return "Qoʻlyozma — faqat rasm, raqamlar oʻqilmagan";
-    case "done":
-      return "Bosma — OCR qiymatlari (tekshirilmagan)";
-    case "failed":
-      return "OCR bajarilmadi — rasmni koʻring";
-    default:
-      return "Oʻqilmoqda…";
-  }
-}
-
-/** Design D5 documents strip. OCR values are shown as unverified reference only; they
- *  never change the zone, and handwriting is never read. */
+/** Design D5 documents strip. OCR is off: the doctor reads the photos, and compares the
+ *  newest visit with the previous one on the "Solishtirish" page. */
 export function DocumentStrip({ patientId, documents }: { patientId: string; documents: PatientDetail["documents"] }) {
   const open = (url: string) => window.open(url, "_blank", "noopener");
+  const unreviewed = documents.filter((d) => !d.reviewed_at).length;
   return (
-    <Card title="Hujjatlar">
+    <Card
+      title="Hujjatlar"
+      action={
+        documents.length > 0 ? (
+          <Link href={`/patients/${patientId}/documents`} className="text-sm font-medium text-accent hover:underline">
+            Solishtirish{unreviewed ? ` (${unreviewed} yangi)` : ""}
+          </Link>
+        ) : null
+      }
+    >
       {documents.length === 0 ? (
         <p className="text-sm text-ink-muted">Bemor hali hujjat yuklamagan</p>
       ) : (
-        <ul className="space-y-3">
-          {documents.map((d) => (
-            <li key={d.id} className="flex gap-3">
+        <ul className="grid grid-cols-3 gap-3">
+          {documents.slice(0, 6).map((d) => (
+            <li key={d.id} className="space-y-1">
               <AuthImage
                 load={() => api.blob(`/doctor/patients/${patientId}/documents/${d.id}/file`)}
                 alt={DOC_TYPE[d.doc_type] ?? d.doc_type}
-                className="h-20 w-16 shrink-0 rounded-md border border-border"
+                className="aspect-[3/4] w-full rounded-md border border-border"
                 onOpen={open}
               />
-              <div className="min-w-0 text-sm">
-                <p className="font-medium text-ink">
-                  {DOC_TYPE[d.doc_type] ?? d.doc_type} · <span className="font-normal text-ink-muted">{formatDate(d.uploaded_at)}</span>
-                </p>
-                <p className="text-xs text-ink-muted">{docNote(d)}</p>
-                {d.ocr_status === "done" && d.extracted_values && (
-                  <ul className="mt-1 text-xs text-ink-2">
-                    {Object.entries(d.extracted_values).map(([k, v]) => {
-                      const val = v as { value: number; unit: string };
-                      return (
-                        <li key={k}>
-                          {VALUE_LABEL[k] ?? k}: {val.value} {val.unit}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+              <p className="flex items-center gap-1 text-xs text-ink-2">
+                {DOC_TYPE[d.doc_type] ?? d.doc_type} · {formatDate(d.uploaded_at)}
+                {!d.reviewed_at && <span className="rounded-full bg-accent px-1.5 text-[10px] font-medium text-white">yangi</span>}
+              </p>
             </li>
           ))}
         </ul>

@@ -10,7 +10,7 @@ import app.models  # noqa: F401  (registers tables)
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.base import Base
-from app.seed.demo import DEMO_PASSWORD, TABLE_ORDER, build
+from app.seed.demo import DEMO_DOCUMENTS, DEMO_PASSWORD, TABLE_ORDER, build, document_key, sid
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +48,7 @@ def run(
     today = today or now.date()
     rows = build(today, now, hash_password(DEMO_PASSWORD), tz)
 
+    _store_demo_images()
     counts: dict[str, int] = {}
     for name in TABLE_ORDER:
         table_rows = rows.tables.get(name, [])
@@ -56,3 +57,27 @@ def run(
         counts[name] = len(table_rows)
     session.commit()
     return counts
+
+
+def _render(lines: tuple[str, ...]) -> bytes:
+    """A plain printed-slip image; good enough to compare side by side on stage."""
+    import io
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    font = ImageFont.load_default(size=30)
+    img = Image.new("RGB", (900, 1200), "white")
+    draw = ImageDraw.Draw(img)
+    for i, line in enumerate(lines):
+        draw.text((60, 80 + i * 70), line, fill="black", font=font)
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=85)
+    return buf.getvalue()
+
+
+def _store_demo_images() -> None:
+    from app.services import storage
+
+    for patient_key, name, _, _, lines in DEMO_DOCUMENTS:
+        pregnancy_id = sid(f"pregnancy:{patient_key}")
+        storage.put(document_key(pregnancy_id, name), _render(lines), "image/jpeg")

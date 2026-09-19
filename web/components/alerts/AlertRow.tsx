@@ -13,6 +13,7 @@ const KIND_TITLE: Record<Alert["kind"], string | null> = {
   zone_yellow: null,
   scoring_failed: "Xavf darajasini hisoblab boʻlmadi — bemorni oʻzingiz baholang",
   appointment_declined: "Bemor qabul vaqtini rad etdi",
+  documents_uploaded: "Yangi hujjatlar yuklandi — oʻtgan tashrif bilan solishtiring",
 };
 
 export function AlertRow({
@@ -56,6 +57,7 @@ export function AlertRow({
             <p className="mt-1.5 text-sm font-medium text-ink">
               {specialTitle}
               {alert.appointment_at && <span className="font-normal text-ink-2"> · {formatDateTime(alert.appointment_at)}</span>}
+              {alert.new_documents ? <span className="font-normal text-ink-2"> · {alert.new_documents} ta</span> : null}
             </p>
           )}
 
@@ -90,11 +92,15 @@ export function AlertRow({
             {timeAgo(alert.created_at, now)}
           </time>
           <Link
-            href={`/patients/${alert.patient.id}`}
+            href={
+              alert.kind === "documents_uploaded"
+                ? `/patients/${alert.patient.id}/documents`
+                : `/patients/${alert.patient.id}`
+            }
             onClick={onView}
             className="rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-white hover:brightness-110"
           >
-            Koʻrish
+            {alert.kind === "documents_uploaded" ? "Solishtirish" : "Koʻrish"}
           </Link>
           {alert.status !== "handled" && (
             <Button variant="secondary" onClick={onHandle} loading={busy}>

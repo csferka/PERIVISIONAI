@@ -26,6 +26,8 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     extracted_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Set when the doctor presses "Koʻrib chiqdim" on the comparison page.
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class WeekContent(UUIDPrimaryKeyMixin, TimestampMixin, Base):

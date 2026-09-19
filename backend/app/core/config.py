@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     llm_model: str = "claude-opus-5"
     llm_effort: str = "medium"  # a 2–3 sentence explanation; raise only if evals show a gap
 
+    # OCR is off for now (team decision 2026-09-19): the doctor reads and compares the
+    # photos himself. The worker job stays; setting this True re-enables it for new uploads.
+    ocr_enabled: bool = False
+
     # Firebase Cloud Messaging service-account JSON. Unset => pushes are logged, not sent.
     fcm_credentials_file: str | None = None
 

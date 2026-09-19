@@ -19,6 +19,7 @@ from app.schemas.doctor import (
     AppointmentOut,
     CheckupIn,
     CheckupResult,
+    DocumentComparisonOut,
     PatientDetail,
     PatientRow,
     ProjectionOut,
@@ -178,3 +179,21 @@ def document_file(
     return Response(
         data, media_type=content_type, headers={"Cache-Control": "private, max-age=300"}
     )
+
+
+@router.get(
+    "/patients/{patient_id}/documents/compare", response_model=Envelope[DocumentComparisonOut]
+)
+def compare_documents(
+    patient_id: uuid.UUID, doctor: CurrentDoctor, session: DbSession
+) -> Envelope[DocumentComparisonOut]:
+    """Newest visit's uploads next to the previous visit's, for side-by-side review."""
+    return Envelope(data=documents.comparison(session, doctor, patient_id))
+
+
+@router.post("/patients/{patient_id}/documents/review", response_model=Envelope[dict])
+def review_documents(
+    patient_id: uuid.UUID, doctor: CurrentDoctor, session: DbSession
+) -> Envelope[dict]:
+    """ "Koʻrib chiqdim": marks her new uploads reviewed and closes the inbox entry."""
+    return Envelope(data={"reviewed": documents.mark_reviewed(session, doctor, patient_id)})

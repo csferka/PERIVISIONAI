@@ -15,6 +15,7 @@ import type {
   CheckupInput,
   CheckupResult,
   Clinic,
+  DocumentComparison,
   DoctorMe,
   InviteCode,
   PatientDetail,
@@ -183,6 +184,23 @@ export function useProposeAppointment(patientId: string) {
     mutationFn: async (scheduledFor: string) =>
       (await api.post<AppointmentView>(`/doctor/patients/${patientId}/appointments`, { scheduled_for: scheduledFor }))
         .data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useDocumentComparison(patientId: string) {
+  return useQuery({
+    queryKey: ["patient", patientId, "documents-compare"],
+    queryFn: async () =>
+      (await api.get<DocumentComparison>(`/doctor/patients/${patientId}/documents/compare`)).data,
+  });
+}
+
+export function useReviewDocuments(patientId: string) {
+  const invalidate = useInvalidatePatient(patientId);
+  return useMutation({
+    mutationFn: async () =>
+      (await api.post<{ reviewed: number }>(`/doctor/patients/${patientId}/documents/review`)).data,
     onSuccess: invalidate,
   });
 }

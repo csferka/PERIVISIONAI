@@ -32,7 +32,13 @@ from app.models import (
     SymptomReport,
     ZoneEvent,
 )
-from app.models.enums import AlertStatus, AppointmentStatus, PregnancyStatus, ZoneSource
+from app.models.enums import (
+    AlertKind,
+    AlertStatus,
+    AppointmentStatus,
+    PregnancyStatus,
+    ZoneSource,
+)
 from app.schemas.doctor import (
     ActionOut,
     AlertOut,
@@ -148,6 +154,9 @@ def _load_alerts(session: Session, *where, limit: int) -> list[AlertOut]:
         if e is not None and e.source is ZoneSource.SYMPTOM_REPORT
     ]
     symptoms = _report_symptoms(session, report_ids)
+    doc_counts = _unreviewed_documents(
+        session, [p.id for a, _, p, _, _ in rows if a.kind is AlertKind.DOCUMENTS_UPLOADED]
+    )
     return [
         AlertOut(
             id=alert.id,
@@ -164,9 +173,23 @@ def _load_alerts(session: Session, *where, limit: int) -> list[AlertOut]:
             rules=event.triggered_rules if event else [],
             explanation_uz=event.explanation_uz if event else None,
             appointment_at=appointment_at,
+            new_documents=doc_counts.get(pregnancy.id)
+            if alert.kind is AlertKind.DOCUMENTS_UPLOADED
+            else None,
         )
         for alert, event, pregnancy, patient, appointment_at in rows
     ]
+
+
+def _unreviewed_documents(session: Session, pregnancy_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    if not pregnancy_ids:
+        return {}
+    rows = session.execute(
+        select(Document.pregnancy_id, func.count())
+        .where(Document.pregnancy_id.in_(pregnancy_ids), Document.reviewed_at.is_(None))
+        .group_by(Document.pregnancy_id)
+    ).all()
+    return dict(rows)
 
 
 def list_alerts(
@@ -342,6 +365,7 @@ def patient_detail(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> P
                 id=d.id,
                 doc_type=d.doc_type.value,
                 uploaded_at=d.uploaded_at,
+                reviewed_at=d.reviewed_at,
                 is_handwritten=d.is_handwritten,
                 ocr_status=d.ocr_status.value,
                 extracted_values=d.extracted_values,

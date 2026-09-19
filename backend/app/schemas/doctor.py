@@ -40,6 +40,7 @@ class AlertOut(BaseModel):
     rules: list[dict[str, Any]]
     explanation_uz: str | None
     appointment_at: datetime | None = None  # for appointment_declined alerts
+    new_documents: int | None = None  # for documents_uploaded alerts: unreviewed uploads
 
 
 class PatientRow(BaseModel):
@@ -94,6 +95,7 @@ class DocumentView(BaseModel):
     id: uuid.UUID
     doc_type: str
     uploaded_at: datetime
+    reviewed_at: datetime | None = None
     is_handwritten: bool | None
     ocr_status: str
     extracted_values: dict[str, Any] | None
@@ -262,3 +264,23 @@ class ProjectionOut(BaseModel):
     # Earliest projected entry into Red across metrics (the dashboard headline), if any.
     headline: CrossingOut | None
     headline_metric: str | None
+
+
+class ReviewDocumentOut(BaseModel):
+    id: uuid.UUID
+    doc_type: str
+    uploaded_at: datetime
+    reviewed_at: datetime | None
+
+
+class VisitDocumentsOut(BaseModel):
+    started_at: datetime
+    documents: list[ReviewDocumentOut]
+
+
+class DocumentComparisonOut(BaseModel):
+    """Newest visit's uploads next to the previous visit's (the doctor compares; no OCR)."""
+
+    current: VisitDocumentsOut | None
+    previous: VisitDocumentsOut | None
+    unreviewed: int
