@@ -17,6 +17,7 @@ from app.schemas.doctor import (
     CheckupResult,
     PatientDetail,
     PatientRow,
+    ProjectionOut,
     TimelineEntry,
     ZonePoint,
 )
@@ -107,6 +108,14 @@ def patient_zone_history(
     patient_id: uuid.UUID, doctor: CurrentDoctor, session: DbSession
 ) -> Envelope[list[ZonePoint]]:
     return Envelope(data=doctor_views.zone_history(session, doctor, patient_id))
+
+
+@router.get("/patients/{patient_id}/projection", response_model=Envelope[ProjectionOut])
+def patient_projection(
+    patient_id: uuid.UUID, doctor: CurrentDoctor, session: DbSession
+) -> Envelope[ProjectionOut]:
+    """Design D10: 4-week linear trend with a widening band. Never changes the zone."""
+    return Envelope(data=doctor_views.projection(session, doctor, patient_id))
 
 
 @router.post(

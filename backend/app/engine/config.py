@@ -127,6 +127,20 @@ class WeightGain(_Strict):
     min_interval_days: int = Field(ge=1)
 
 
+class ProjectionMetric(_Strict):
+    label_uz: str
+    unit: str
+    min_sigma: Dec = Field(gt=0)
+
+
+class Projection(_Strict):
+    horizon_weeks: int = Field(ge=1, le=12)
+    confidence_z: Dec = Field(gt=0)
+    min_points: int = Field(ge=2)
+    min_span_weeks: Dec = Field(ge=0)
+    metrics: dict[str, ProjectionMetric]
+
+
 class Rules(_Strict):
     version: int
     red_flag_combinations: tuple[Combination, ...]
@@ -134,6 +148,7 @@ class Rules(_Strict):
     multipliers: Multipliers
     clinical_thresholds: dict[str, Measure]
     weight_gain: WeightGain
+    projection: Projection
 
     @model_validator(mode="after")
     def _known_metrics(self) -> Self:
@@ -142,6 +157,10 @@ class Rules(_Strict):
             raise ValueError(
                 f"unknown clinical metric(s) {sorted(unknown)}; allowed: {sorted(ALLOWED_METRICS)}"
             )
+        numeric = _CHECKUP_METRICS - {"urine_protein"} | {"weight_kg"}
+        unknown = set(self.projection.metrics) - numeric
+        if unknown:
+            raise ValueError(f"cannot project non-numeric/unknown metric(s) {sorted(unknown)}")
         return self
 
 

@@ -368,3 +368,48 @@ def test_unknown_ids_are_404(client: TestClient, session: Session) -> None:
     h = bearer(doctor)
     assert client.get(f"{API}/doctor/patients/{uuid.uuid4()}", headers=h).status_code == 404
     assert client.post(f"{API}/doctor/alerts/{uuid.uuid4()}/seen", headers=h).status_code == 404
+
+
+# --------------------------------------------------------------------------- projection
+
+
+def test_seeded_nilufar_projection_headline(client: TestClient, session: Session) -> None:
+    """The money slide, through the API: Red projected at week 34."""
+    run_seed(session)
+    h = bearer(session.scalars(select(Doctor).where(Doctor.email == DEMO_DOCTOR_EMAIL)).one())
+    rows = client.get(f"{API}/doctor/patients", headers=h).json()["data"]
+    nilufar = next(r for r in rows if r["full_name"] == "Nilufar Yusupova")
+
+    data = client.get(f"{API}/doctor/patients/{nilufar['id']}/projection", headers=h).json()["data"]
+
+    assert data["headline_metric"] == "bp_systolic"
+    assert data["headline"]["zone"] == "red" and data["headline"]["week"] == pytest.approx(
+        34, abs=0.2
+    )
+    systolic = next(s for s in data["series"] if s["metric"] == "bp_systolic")
+    assert [(round(p["week"]), p["value"]) for p in systolic["measured"]] == [
+        (23, 118.0), (27, 126.0), (31, 134.0),
+    ]  # fmt: skip
+    assert systolic["projection"][-1]["high"] > systolic["projection"][-1]["value"]
+    # The projection is informational: the stored zone is untouched.
+    detail = client.get(f"{API}/doctor/patients/{nilufar['id']}", headers=h).json()["data"]
+    assert detail["pregnancy"]["zone"] == "yellow"
+
+
+def test_projection_is_owner_only(client: TestClient, session: Session) -> None:
+    other = _patient(session, make_doctor(session), "Begona")
+    res = client.get(
+        f"{API}/doctor/patients/{other.id}/projection", headers=bearer(make_doctor(session))
+    )
+    assert res.status_code == 404
+
+
+def test_projection_without_checkups_says_why(client: TestClient, session: Session) -> None:
+    doctor = make_doctor(session)
+    patient = _patient(session, doctor, "Yangi")
+    data = client.get(
+        f"{API}/doctor/patients/{patient.id}/projection", headers=bearer(doctor)
+    ).json()["data"]
+
+    assert data["headline"] is None
+    assert {s["reason"] for s in data["series"]} == {"not_enough_measurements"}

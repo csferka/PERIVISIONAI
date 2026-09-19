@@ -255,3 +255,41 @@ export interface ReportResult {
   instructions_uz: string[];
   doctor: DoctorPublic | null;
 }
+
+// ---------------------------------------------------------------- projection (design D10)
+
+export interface ProjectedPoint {
+  week: number;
+  value: number;
+  low: number;
+  high: number;
+  zone: Zone | null;
+}
+
+export interface Crossing {
+  zone: Zone;
+  threshold: number;
+  threshold_label: string;
+  week: number;
+}
+
+export interface SeriesProjection {
+  metric: string;
+  label_uz: string;
+  unit: string;
+  measured: { week: number; value: number }[];
+  projectable: boolean;
+  reason: string | null;
+  slope_per_week: number | null;
+  projection: ProjectedPoint[];
+  crossings: Crossing[];
+  thresholds: { zone: Zone; value: number; label: string }[];
+}
+
+export interface Projection {
+  current_week: number;
+  horizon_weeks: number;
+  series: SeriesProjection[];
+  headline: Crossing | null;
+  headline_metric: string | null;
+}

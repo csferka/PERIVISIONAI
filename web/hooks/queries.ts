@@ -17,6 +17,7 @@ import type {
   PatientDetail,
   PatientRow,
   PatientsMeta,
+  Projection,
   SymptomOption,
   TimelineEntry,
   Zone,
@@ -33,6 +34,7 @@ export const keys = {
   patient: (id: string) => ["patient", id] as const,
   timeline: (id: string) => ["patient", id, "timeline"] as const,
   history: (id: string) => ["patient", id, "history"] as const,
+  projection: (id: string) => ["patient", id, "projection"] as const,
   inviteCodes: ["invite-codes"] as const,
   symptoms: ["symptoms"] as const,
   clinics: ["clinics"] as const,
@@ -97,6 +99,14 @@ export function useZoneHistory(id: string, enabled: boolean) {
     queryFn: async () => (await api.get<ZonePoint[]>(`/doctor/patients/${id}/zone-history`)).data,
     enabled,
     refetchInterval: POLL_MS,
+  });
+}
+
+export function useProjection(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.projection(id),
+    queryFn: async () => (await api.get<Projection>(`/doctor/patients/${id}/projection`)).data,
+    enabled,
   });
 }
 

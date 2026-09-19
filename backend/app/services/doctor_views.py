@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import NotFoundError
-from app.engine import Zone
+from app.engine import Zone, load_rules
+from app.engine.projection import MeasuredPoint, project
 from app.engine.scoring import age_on
 from app.models import (
     Alert,
@@ -34,12 +35,18 @@ from app.models.enums import AlertStatus, AppointmentStatus, PregnancyStatus, Zo
 from app.schemas.doctor import (
     AlertOut,
     CheckupView,
+    CrossingOut,
     DocumentView,
     HealthConditionView,
+    MeasuredPointOut,
     PatientDetail,
     PatientRef,
     PatientRow,
     PregnancyView,
+    ProjectedPointOut,
+    ProjectionOut,
+    SeriesProjectionOut,
+    ThresholdLineOut,
     TimelineEntry,
     ZonePoint,
 )
@@ -428,3 +435,45 @@ def zone_history(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> lis
         )
         for e in events
     ]
+
+
+def projection(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> ProjectionOut:
+    pregnancy = owned_active_pregnancy(session, doctor, patient_id)
+    rules = load_rules()
+    tz = clock.now().tzinfo
+    checkups = session.scalars(
+        select(Checkup).where(Checkup.pregnancy_id == pregnancy.id).order_by(Checkup.performed_at)
+    ).all()
+    series: dict[str, list[MeasuredPoint]] = defaultdict(list)
+    for c in checkups:
+        week = (c.performed_at.astimezone(tz).date() - pregnancy.lmp_date).days / 7
+        for metric in rules.projection.metrics:
+            value = getattr(c, metric)
+            if value is not None:
+                series[metric].append(MeasuredPoint(round(week, 2), float(value)))
+
+    current_week = round((clock.today() - pregnancy.lmp_date).days / 7, 2)
+    results = project(series, current_week, rules)
+    red = [(x.week, r.metric, x) for r in results for x in r.crossings if x.zone is Zone.RED]
+    first_red = min(red, key=lambda t: t[0]) if red else None
+    return ProjectionOut(
+        current_week=current_week,
+        horizon_weeks=rules.projection.horizon_weeks,
+        series=[
+            SeriesProjectionOut(
+                metric=r.metric,
+                label_uz=r.label_uz,
+                unit=r.unit,
+                measured=[MeasuredPointOut(week=p.week, value=p.value) for p in r.measured],
+                projectable=r.projectable,
+                reason=r.reason,
+                slope_per_week=r.slope_per_week,
+                projection=[ProjectedPointOut(**vars(p)) for p in r.projection],
+                crossings=[CrossingOut(**vars(x)) for x in r.crossings],
+                thresholds=[ThresholdLineOut(**vars(t)) for t in r.thresholds],
+            )
+            for r in results
+        ],
+        headline=CrossingOut(**vars(first_red[2])) if first_red else None,
+        headline_metric=first_red[1] if first_red else None,
+    )

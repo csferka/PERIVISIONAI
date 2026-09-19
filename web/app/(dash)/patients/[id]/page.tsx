@@ -6,11 +6,12 @@ import { useState } from "react";
 
 import { CheckupModal } from "@/components/checkup/CheckupModal";
 import { DocumentStrip, LatestCheckup, ProfilePanel } from "@/components/patients/ProfilePanel";
+import { ProjectionPanel } from "@/components/patients/ProjectionChart";
 import { SymptomTimeline } from "@/components/patients/SymptomTimeline";
 import { ZoneBadge } from "@/components/patients/ZoneBadge";
 import { ZoneChart } from "@/components/patients/ZoneChart";
 import { Button, Card, EmptyState, ErrorState, Loading } from "@/components/ui";
-import { usePatient, useSymptomLabels, useTimeline, useZoneHistory } from "@/hooks/queries";
+import { usePatient, useProjection, useSymptomLabels, useTimeline, useZoneHistory } from "@/hooks/queries";
 import { formatWeek } from "@/lib/format";
 import type { CheckupResult } from "@/lib/types";
 import { describeRule, ZONE_LABEL } from "@/lib/zones";
@@ -21,6 +22,7 @@ export default function PatientPage() {
   const hasPregnancy = Boolean(patient.data?.pregnancy);
   const timeline = useTimeline(id, hasPregnancy);
   const history = useZoneHistory(id, hasPregnancy);
+  const projection = useProjection(id, hasPregnancy);
   const labels = useSymptomLabels();
   const [checkupOpen, setCheckupOpen] = useState(false);
   const [lastResult, setLastResult] = useState<CheckupResult | null>(null);
@@ -88,6 +90,15 @@ export default function PatientPage() {
                 <ErrorState error={history.error} onRetry={() => history.refetch()} />
               ) : (
                 <ZoneChart points={history.data} />
+              )}
+            </Card>
+            <Card title="Prognoz · 4 hafta">
+              {projection.isPending ? (
+                <Loading />
+              ) : projection.isError ? (
+                <ErrorState error={projection.error} onRetry={() => projection.refetch()} />
+              ) : (
+                <ProjectionPanel projection={projection.data} />
               )}
             </Card>
             <Card title="Shikoyatlar">

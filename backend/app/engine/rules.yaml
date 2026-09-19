@@ -81,3 +81,17 @@ weight_gain:
   # Gain is normalised per week, but over at least this many days, so two checkups a day
   # apart cannot turn 0.5 kg into "3.5 kg/week".
   min_interval_days: 7
+
+# Trend projection (design §7 stage 4). Informational only: it never changes a zone.
+projection:
+  horizon_weeks: 4          # project this far past the current gestational week
+  confidence_z: 1.2816      # 80% prediction interval
+  min_points: 2
+  min_span_weeks: 2         # measurements must cover at least this many weeks
+  metrics:
+    # min_sigma = measurement-noise floor, so a perfect fit through few points still gets
+    # an honest, widening band instead of a zero-width line.
+    bp_systolic:  {label_uz: "Sistolik qon bosimi", unit: mmHg, min_sigma: 4}
+    bp_diastolic: {label_uz: "Diastolik qon bosimi", unit: mmHg, min_sigma: 3}
+    hemoglobin:   {label_uz: "Gemoglobin", unit: g/L, min_sigma: 4}
+    weight_kg:    {label_uz: "Vazn", unit: kg, min_sigma: 0.7}

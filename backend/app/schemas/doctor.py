@@ -178,3 +178,53 @@ class CheckupResult(BaseModel):
     scoring_failed: bool
     zone_event_id: uuid.UUID | None
     rules: list[dict[str, Any]]
+
+
+class MeasuredPointOut(BaseModel):
+    week: float
+    value: float
+
+
+class ProjectedPointOut(BaseModel):
+    week: float
+    value: float
+    low: float
+    high: float
+    zone: Zone | None
+
+
+class CrossingOut(BaseModel):
+    zone: Zone
+    threshold: float
+    threshold_label: str
+    week: float
+
+
+class ThresholdLineOut(BaseModel):
+    zone: Zone
+    value: float
+    label: str
+
+
+class SeriesProjectionOut(BaseModel):
+    metric: str
+    label_uz: str
+    unit: str
+    measured: list[MeasuredPointOut]
+    projectable: bool
+    reason: str | None
+    slope_per_week: float | None
+    projection: list[ProjectedPointOut]
+    crossings: list[CrossingOut]
+    thresholds: list[ThresholdLineOut]
+
+
+class ProjectionOut(BaseModel):
+    """Design D10. Informational: a projection never changes the zone."""
+
+    current_week: float
+    horizon_weeks: int
+    series: list[SeriesProjectionOut]
+    # Earliest projected entry into Red across metrics (the dashboard headline), if any.
+    headline: CrossingOut | None
+    headline_metric: str | None
