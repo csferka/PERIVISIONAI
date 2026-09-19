@@ -18,6 +18,8 @@ class PatientMessage:
 
 
 def urgent(doctor_phone: str | None) -> PatientMessage:
+    """Only for a danger sign SHE tapped (bleeding, fluid leak, early contractions, no
+    movement): it answers what she reported, not anything the system computed about her."""
     call_doctor = (
         f"Hoziroq shifokoringizga qoʻngʻiroq qiling: {doctor_phone}."
         if doctor_phone
@@ -26,7 +28,7 @@ def urgent(doctor_phone: str | None) -> PatientMessage:
     return PatientMessage(
         urgent=True,
         title_uz="Darhol yordam oling",
-        message_uz="Siz belgilagan holat shoshilinch koʻrikni talab qiladi. "
+        message_uz="Siz belgilagan belgi shoshilinch koʻrikni talab qiladi. "
         "Shifokoringiz xabardor qilindi.",
         instructions_uz=(
             call_doctor,
@@ -36,22 +38,23 @@ def urgent(doctor_phone: str | None) -> PatientMessage:
     )
 
 
-ATTENTION = PatientMessage(
+# One identical screen for EVERY report without a danger sign she tapped herself — Green,
+# Yellow, and score/BP-based Red all look the same to her, so the screen reveals nothing
+# about the zone. The doctor is alerted separately and calls her when needed.
+RECEIVED = PatientMessage(
     urgent=False,
-    title_uz="Shikoyatingiz shifokorga yuborildi",
-    message_uz="Dam oling, yetarlicha suyuqlik iching va holatingizni kuzatib boring. "
-    "Shifokoringiz shikoyatingizni koʻrib chiqadi.",
+    title_uz="Shikoyatingiz yuborildi",
+    message_uz="Rahmat. Shikoyatingiz shifokoringizga yetkazildi. Shifokoringiz uni koʻrib "
+    "chiqadi va kerak boʻlsa siz bilan bogʻlanadi.",
     instructions_uz=(
-        "Belgilar kuchaysa yoki yangi belgi paydo boʻlsa, darhol shifokoringizga "
-        "qoʻngʻiroq qiling.",
+        "Oʻzingizni yomonroq his qilsangiz yoki yangi belgi paydo boʻlsa, qayta xabar bering.",
     ),
 )
 
-ROUTINE = PatientMessage(
-    urgent=False,
-    title_uz="Shikoyatingiz qabul qilindi",
-    message_uz="Rahmat. Maʼlumotingiz shifokoringizga yetkazildi.",
-    instructions_uz=("Oʻzingizni yomon his qilsangiz, istalgan vaqtda qayta xabar bering.",),
+# Body of the design's Yellow "advice push" (lands in Xabarlar, not on the result screen).
+ADVICE_BODY = (
+    "Dam oling, yetarlicha suyuqlik iching va holatingizni kuzatib boring. Belgilar kuchaysa "
+    "yoki yangi belgi paydo boʻlsa, shifokoringizga xabar bering."
 )
 
 ADVICE_NOTIFICATION_TITLE = "Maslahat"

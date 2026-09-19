@@ -114,7 +114,9 @@ def _record_result(
     event = risk.record_zone_event(
         session, pregnancy, source=ZoneSource.SYMPTOM_REPORT, source_id=report.id, result=result
     )
-    outcome = _Outcome(report, urgent=result.zone is Zone.RED, zone=result.zone, event=event)
+    # Urgent screen only for a red flag from symptoms she tapped in THIS report — never for
+    # a Red that comes from scoring, measurements or a held zone (that would leak the zone).
+    outcome = _Outcome(report, urgent=result.red_flag, zone=result.zone, event=event)
 
     kind = _alert_kind(previous, result)
     if kind is not None:
@@ -132,7 +134,7 @@ def _record_result(
                 patient_id=patient.id,
                 kind=NotificationKind.ADVICE,
                 title_uz=patient_messages.ADVICE_NOTIFICATION_TITLE,
-                body_uz=patient_messages.ATTENTION.message_uz,
+                body_uz=patient_messages.ADVICE_BODY,
                 ref_id=event.id,
             )
         )
@@ -181,12 +183,7 @@ def _enqueue_jobs(outcome: _Outcome) -> None:
 
 def _patient_response(session: Session, patient: Patient, outcome: _Outcome) -> SymptomReportOut:
     doctor = session.get_one(Doctor, patient.doctor_id)
-    if outcome.urgent:
-        message = patient_messages.urgent(doctor.phone)
-    elif outcome.zone is Zone.YELLOW:
-        message = patient_messages.ATTENTION
-    else:
-        message = patient_messages.ROUTINE
+    message = patient_messages.urgent(doctor.phone) if outcome.urgent else patient_messages.RECEIVED
     return SymptomReportOut(
         report_id=outcome.report.id,
         urgent=message.urgent,

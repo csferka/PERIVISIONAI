@@ -179,7 +179,8 @@ def test_red_patient_is_not_lowered_by_a_mild_report(
     assert event.to_zone is Zone.RED
     assert "previous_zone_held" in [r["code"] for r in event.triggered_rules]
     assert _alerts(session, pregnancy) == []  # nothing new to tell the doctor
-    assert data["urgent"] is True  # she is still in a zone that needs her doctor
+    # Her screen must not reveal that she is Red: no danger sign tapped → neutral screen.
+    assert data["urgent"] is False and data["doctor"] is None
 
 
 def test_new_red_flag_in_a_red_patient_raises_a_fresh_alert(
@@ -297,3 +298,39 @@ def test_symptom_list_puts_urgent_section_first(
     assert len(rows) == 20
     assert [r["urgent_section"] for r in rows[:5]] == [True, True, True, True, False]
     assert "weight" not in rows[0]
+
+
+def test_screen_is_identical_whatever_the_zone_unless_she_taps_a_danger_sign(
+    client: TestClient, session: Session, catalogue, enqueued
+) -> None:
+    """The result screen must not leak the zone: Green, Yellow, score-Red, BP-Red and
+    held-Red all get byte-identical text. Only a danger sign she tapped is urgent."""
+
+    def screen(zone: Zone, *codes: str, bp: int | None = None) -> dict:
+        patient, pregnancy = _mother(session, zone=zone)
+        if bp is not None:
+            session.add(
+                Checkup(
+                    pregnancy_id=pregnancy.id,
+                    doctor_id=patient.doctor_id,
+                    bp_systolic=bp,
+                    bp_diastolic=80,
+                    performed_at=clock.now() - timedelta(days=1),
+                )
+            )
+            session.flush()
+        data = _submit(client, patient, catalogue, *codes).json()["data"]
+        data.pop("report_id")
+        return data
+
+    green = screen(Zone.GREEN, "charchash")
+    yellow = screen(Zone.GREEN, "oyoq_shishi", "bosh_ogrigi")  # score 5.5 → Yellow
+    score_red = screen(Zone.GREEN, "oyoq_shishi", "nafas_qisishi", "bosh_aylanishi")  # ≥ 8
+    bp_red = screen(Zone.GREEN, "charchash", bp=150)  # latest checkup ≥ 140 → Red
+    held_red = screen(Zone.RED, "charchash")
+
+    assert green == yellow == score_red == bp_red == held_red
+    assert green["urgent"] is False and green["doctor"] is None
+
+    danger = screen(Zone.GREEN, "suv_ketishi")
+    assert danger["urgent"] is True and danger["doctor"] is not None
