@@ -16,7 +16,8 @@ ipconfig getifaddr en0                     # laptop IP for the phone
 - **Projector:** `http://localhost:3000` → log in `doctor@demo.uz` / `Demo1234!` → *Bemorlar*.
 - **Phone** (same Wi-Fi, or the laptop's hotspot): `http://<laptop-IP>:3000/m` → log in
   `zulfiya@demo.uz` / `Demo1234!`. Leave it on *Bosh sahifa*.
-- **Check:** list shows Nilufar (Sariq, 31-hafta), Zulfiya (Yashil, 29), Madina (Yashil, 24).
+- **Check:** list shows Nilufar (Sariq, 31-hafta), Zulfiya (Yashil, 29), Madina (Yashil, 24);
+  *Ogohlantirishlar* is empty (no red badge) — the calm starting point.
 - **AI explanation:** needs `ANTHROPIC_API_KEY` in `.env`, then `docker compose up -d worker`.
   Without it the "Izoh (AI)" line is simply absent — say "the explanation is generated a
   second later by the worker" and move on.

@@ -221,7 +221,7 @@ PATIENTS: tuple[DemoPatient, ...] = (
                         "label_uz": "Sistolik qon bosimi",
                     },
                 ),
-                alert_status=AlertStatus.SEEN,
+                alert_status=AlertStatus.HANDLED,  # calm inbox at demo step 1 (badge 0)
             ),
         ),
         # "Her next appointment is in three weeks. We are telling him now." (demo step 5)

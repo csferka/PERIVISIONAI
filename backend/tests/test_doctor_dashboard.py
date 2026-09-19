@@ -355,7 +355,9 @@ def test_seeded_demo_dashboard(client: TestClient, session: Session) -> None:
         ("Zulfiya Rashidova", "green", 29),
         ("Madina Karimova", "green", 24),
     ]
-    assert client.get(f"{API}/doctor/alerts", headers=h).json()["meta"]["unhandled"] == 1
+    assert (
+        client.get(f"{API}/doctor/alerts", headers=h).json()["meta"]["unhandled"] == 0
+    )  # demo starts calm
 
     nilufar = rows[0]["id"]
     history = client.get(f"{API}/doctor/patients/{nilufar}/zone-history", headers=h).json()["data"]
