@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-import anthropic
+import openai
 
 from app.core.config import get_settings
 
@@ -70,32 +70,34 @@ class ExplanationUnavailable(Exception):
     """The model declined or returned nothing usable; the zone stands without prose."""
 
 
-def explain(ctx: ExplanationContext, client: anthropic.Anthropic | None = None) -> str:
-    """Return the Uzbek explanation. Raises anthropic errors (retryable by the worker) or
+def explain(ctx: ExplanationContext, client: openai.OpenAI | None = None) -> str:
+    """Return the Uzbek explanation. Raises OpenAI API errors (retryable by the worker) or
     ExplanationUnavailable (not retryable)."""
     settings = get_settings()
-    client = client or anthropic.Anthropic(api_key=settings.anthropic_api_key, max_retries=2)
-    response = client.beta.messages.create(
+    client = client or openai.OpenAI(api_key=settings.openai_api_key, max_retries=2)
+    response = client.chat.completions.create(
         model=settings.llm_model,
-        max_tokens=4000,  # adaptive thinking + a short answer
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": build_user_message(ctx)}],
-        output_config={"effort": settings.llm_effort},
-        # Server-side refusal fallback, routed by refusal category.
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
+        max_completion_tokens=4000,  # reasoning tokens + a short answer
+        reasoning_effort=settings.llm_effort,
+        messages=[
+            {"role": "developer", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": build_user_message(ctx)},
+        ],
     )
-    if response.stop_reason == "refusal":
+    message = response.choices[0].message
+    if message.refusal:
         raise ExplanationUnavailable("model declined")
-    text = " ".join(b.text for b in response.content if b.type == "text").strip()
+    text = (message.content or "").strip()
     if not text:
-        raise ExplanationUnavailable(f"empty response (stop_reason={response.stop_reason})")
+        raise ExplanationUnavailable(
+            f"empty response (finish_reason={response.choices[0].finish_reason})"
+        )
     logger.info(
         "llm_explained",
         extra={
             "request_id": response._request_id,
             "model": response.model,
-            "output_tokens": response.usage.output_tokens,
+            "output_tokens": response.usage.completion_tokens if response.usage else None,
         },
     )
     return text[:MAX_EXPLANATION_CHARS]

@@ -41,8 +41,8 @@ class Settings(BaseSettings):
 
     # LLM explanation (design §7 stage 4). Unset key => the job is skipped and logged;
     # zones never depend on it.
-    anthropic_api_key: str | None = None
-    llm_model: str = "claude-opus-5"
+    openai_api_key: str | None = None
+    llm_model: str = "gpt-5.5"
     llm_effort: str = "medium"  # a 2–3 sentence explanation; raise only if evals show a gap
 
     # OCR is off for now (team decision 2026-09-19): the doctor reads and compares the

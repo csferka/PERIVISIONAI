@@ -21,7 +21,7 @@ ipconfig getifaddr en0                     # laptop IP for the phone
 - **Alarm sound:** laptop volume up, projector/HDMI audio on. Sidebar must say
   *🔔 Ovozli signal yoqilgan* — press *Sinab koʻrish* to hear it. If it says *🔕 Signalni
   yoqish*, click it (browsers block sound until the first click after a reload).
-- **AI explanation:** needs `ANTHROPIC_API_KEY` in `.env`, then `docker compose up -d worker`.
+- **AI explanation:** needs `OPENAI_API_KEY` in `.env`, then `docker compose up -d worker`.
   Without it the "Izoh (AI)" line is simply absent — say "the explanation is generated a
   second later by the worker" and move on.
 

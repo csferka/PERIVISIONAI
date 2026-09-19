@@ -27,8 +27,8 @@ make api-dev        # http://localhost:8080/docs
 make worker-dev     # background jobs: LLM explanation, push, 30-min Red reminder
 ```
 
-The worker needs `ANTHROPIC_API_KEY` in `.env` for the Uzbek "Izoh (AI)" explanations
-(model `claude-opus-5`, server-side refusal fallback on). Without it the job is skipped and
+The worker needs `OPENAI_API_KEY` in `.env` for the Uzbek "Izoh (AI)" explanations
+(OpenAI, model `gpt-5.5`; change with `LLM_MODEL`). Without it the job is skipped and
 logged; zones never depend on it. Push (FCM) is logged, not sent: it needs a Firebase
 project and a native app's device tokens.
 

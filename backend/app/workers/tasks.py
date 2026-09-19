@@ -94,7 +94,7 @@ def llm_explain(zone_event_id: str, session: Session | None = None, client=None)
             return None
         if event.explanation_uz:
             return event.explanation_uz
-        if not get_settings().anthropic_api_key and client is None:
+        if not get_settings().openai_api_key and client is None:
             logger.info("llm_explain_skipped_no_api_key", extra={"zone_event_id": zone_event_id})
             return None
         try:
@@ -102,7 +102,7 @@ def llm_explain(zone_event_id: str, session: Session | None = None, client=None)
         except llm.ExplanationUnavailable as exc:
             logger.warning("llm_explain_unavailable", extra={"reason": str(exc)})
             return None
-        # Anthropic API errors propagate so RQ retries them (see jobs.enqueue Retry).
+        # OpenAI API errors propagate so RQ retries them (see jobs.enqueue Retry).
         event.explanation_uz = text
         s.commit()
         return text

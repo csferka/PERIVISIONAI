@@ -1,6 +1,6 @@
 """Worker jobs: LLM explanation, push, Red reminder, and the Redis hand-off.
 
-The Anthropic client is faked — tests never call the real API or spend money.
+The OpenAI client is faked — tests never call the real API or spend money.
 """
 
 from datetime import timedelta
@@ -30,30 +30,29 @@ from tests.factories import (
 )
 
 
-class FakeClaude:
+class FakeOpenAI:
     """Records calls; returns a canned response shaped like the SDK's."""
 
     def __init__(
         self,
         *,
         text: str = "Qon ketishi qayd etildi. Bemorga darhol qoʻngʻiroq qiling.",
-        stop_reason: str = "end_turn",
+        refusal: str | None = None,
         error: Exception | None = None,
     ):
         self.calls: list[dict] = []
-        self._text, self._stop, self._error = text, stop_reason, error
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
+        self._text, self._refusal, self._error = text, refusal, error
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
 
     def _create(self, **kwargs):
         self.calls.append(kwargs)
         if self._error:
             raise self._error
-        content = [SimpleNamespace(type="text", text=self._text)] if self._text else []
+        message = SimpleNamespace(content=self._text or None, refusal=self._refusal)
         return SimpleNamespace(
-            stop_reason=self._stop,
-            content=content,
+            choices=[SimpleNamespace(message=message, finish_reason="stop")],
             model=kwargs["model"],
-            usage=SimpleNamespace(output_tokens=42),
+            usage=SimpleNamespace(completion_tokens=42),
             _request_id="req_test",
         )
 
@@ -81,16 +80,16 @@ def red_event(client: TestClient, session: Session, monkeypatch) -> ZoneEvent:
 
 
 def test_explanation_request_shape_and_no_identity(session: Session, red_event: ZoneEvent) -> None:
-    fake = FakeClaude()
+    fake = FakeOpenAI()
     tasks.llm_explain(str(red_event.id), session=session, client=fake)
 
     [call] = fake.calls
-    assert call["model"] == "claude-opus-5"
-    assert call["fallbacks"] == "default"
-    assert call["betas"] == ["server-side-fallback-2026-07-01"]
-    assert call["output_config"] == {"effort": get_settings().llm_effort}
-    assert "never propose a different zone" in call["system"].lower()
-    sent = call["messages"][0]["content"]
+    assert call["model"] == "gpt-5.5"
+    assert call["reasoning_effort"] == get_settings().llm_effort
+    system, user = call["messages"]
+    assert system["role"] == "developer"
+    assert "never propose a different zone" in system["content"].lower()
+    sent = user["content"]
     assert "red_flag_qon_ketishi" in sent and "Qon ketishi" in sent and '"zone": "red"' in sent
     for identifying in ("Zulfiya", "Rashidova", "+998900000013", "Bogʻishamol", "@test.uz"):
         assert identifying not in sent, identifying
@@ -99,7 +98,7 @@ def test_explanation_request_shape_and_no_identity(session: Session, red_event: 
 def test_explanation_is_stored_once_and_never_moves_the_zone(
     session: Session, red_event: ZoneEvent
 ) -> None:
-    fake = FakeClaude()
+    fake = FakeOpenAI()
     first = tasks.llm_explain(str(red_event.id), session=session, client=fake)
     again = tasks.llm_explain(str(red_event.id), session=session, client=fake)
 
@@ -112,7 +111,7 @@ def test_explanation_is_stored_once_and_never_moves_the_zone(
 
 
 def test_no_api_key_skips_quietly(session: Session, red_event: ZoneEvent, monkeypatch) -> None:
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", None)
+    monkeypatch.setattr(get_settings(), "openai_api_key", None)
     assert tasks.llm_explain(str(red_event.id), session=session) is None
     session.refresh(red_event)
     assert red_event.explanation_uz is None
@@ -120,11 +119,11 @@ def test_no_api_key_skips_quietly(session: Session, red_event: ZoneEvent, monkey
 
 @pytest.mark.parametrize(
     "fake",
-    [FakeClaude(stop_reason="refusal", text=""), FakeClaude(text="")],
+    [FakeOpenAI(refusal="I can\u2019t help with that.", text=""), FakeOpenAI(text="")],
     ids=["refusal", "empty"],
 )
 def test_unusable_responses_are_not_stored(
-    session: Session, red_event: ZoneEvent, fake: FakeClaude
+    session: Session, red_event: ZoneEvent, fake: FakeOpenAI
 ) -> None:
     assert tasks.llm_explain(str(red_event.id), session=session, client=fake) is None
     session.refresh(red_event)
@@ -132,13 +131,13 @@ def test_unusable_responses_are_not_stored(
 
 
 def test_api_errors_propagate_so_the_queue_retries(session: Session, red_event: ZoneEvent) -> None:
-    fake = FakeClaude(error=ConnectionError("network down"))
+    fake = FakeOpenAI(error=ConnectionError("network down"))
     with pytest.raises(ConnectionError):
         tasks.llm_explain(str(red_event.id), session=session, client=fake)
 
 
 def test_explanation_is_capped() -> None:
-    fake = FakeClaude(text="a" * 5000)
+    fake = FakeOpenAI(text="a" * 5000)
     ctx = llm.ExplanationContext("red", "symptom_report", 29, 1, 25, [], [])
     assert len(llm.explain(ctx, client=fake)) == llm.MAX_EXPLANATION_CHARS
 

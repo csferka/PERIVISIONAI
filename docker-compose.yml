@@ -10,7 +10,7 @@ x-backend-env: &backend-env
   MINIO_BUCKET: ${MINIO_BUCKET:-perinatal-documents}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
   JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me-0123456789}
-  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
 
 services:
   api:
