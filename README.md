@@ -9,6 +9,11 @@ alerts the doctor when review is required.
 > device. It does not diagnose, prescribe treatment, or replace professional clinical judgment or
 > emergency services.
 
+## Pitch deck
+
+[View the PeriVision pitch deck](docs/presentation/PeriVision-Pitch-Deck.pdf) for the product,
+market, business model, roadmap, and team overview.
+
 ## Product boundaries
 
 - The rules engine—not an LLM—assigns every monitoring zone.
