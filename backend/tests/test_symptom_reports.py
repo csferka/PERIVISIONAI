@@ -11,6 +11,8 @@ from app.engine import Zone
 from app.models import (
     Alert,
     Checkup,
+    Clinic,
+    Doctor,
     Notification,
     Pregnancy,
     ReportSymptom,
@@ -93,9 +95,9 @@ def test_zulfiya_bleeding_goes_red_and_alerts_the_doctor(
 
     assert res.status_code == 201
     data = res.json()["data"]
-    assert data["urgent"] is True
-    assert data["doctor"]["phone"] == "+998901112233"  # tap-to-call on the emergency screen
-    assert len(data["instructions_uz"]) == 2
+    # Her screen stays neutral even for bleeding (team decision): no urgency, no danger wording.
+    assert set(data) == {"report_id", "title_uz", "message_uz", "instructions_uz"}
+    assert data["title_uz"] == "Shikoyatingiz yuborildi"
 
     session.refresh(pregnancy)
     assert pregnancy.current_zone is Zone.RED
@@ -137,7 +139,7 @@ def test_mild_report_is_logged_green_without_alert(
     patient, pregnancy = _mother(session)
     data = _submit(client, patient, catalogue, "charchash").json()["data"]
 
-    assert data["urgent"] is False and data["doctor"] is None
+    assert data["title_uz"] == "Shikoyatingiz yuborildi"
     assert _events(session, pregnancy)[-1].to_zone is Zone.GREEN
     assert _alerts(session, pregnancy) == []
     assert enqueued == []  # green: logged, nothing loud (flow B)
@@ -149,7 +151,7 @@ def test_rising_to_yellow_alerts_and_advises(
     patient, pregnancy = _mother(session)
     data = _submit(client, patient, catalogue, "oyoq_shishi", "bosh_ogrigi").json()["data"]
 
-    assert data["urgent"] is False
+    assert data["title_uz"] == "Shikoyatingiz yuborildi"
     event = _events(session, pregnancy)[-1]
     assert (event.to_zone, event.score) == (Zone.YELLOW, Decimal("5.50"))  # 5 x 1.1 first preg.
     assert [a.kind for a in _alerts(session, pregnancy)] == [AlertKind.ZONE_YELLOW]
@@ -179,8 +181,8 @@ def test_red_patient_is_not_lowered_by_a_mild_report(
     assert event.to_zone is Zone.RED
     assert "previous_zone_held" in [r["code"] for r in event.triggered_rules]
     assert _alerts(session, pregnancy) == []  # nothing new to tell the doctor
-    # Her screen must not reveal that she is Red: no danger sign tapped → neutral screen.
-    assert data["urgent"] is False and data["doctor"] is None
+    # Her screen must not reveal that she is Red.
+    assert data["title_uz"] == "Shikoyatingiz yuborildi"
 
 
 def test_new_red_flag_in_a_red_patient_raises_a_fresh_alert(
@@ -229,9 +231,9 @@ def test_week_window_uses_current_gestational_age(
 # --------------------------------------------------------------------------- engine failure
 
 
-@pytest.mark.parametrize(("codes", "urgent"), [(("qon_ketishi",), True), (("charchash",), False)])
+@pytest.mark.parametrize("codes", [("qon_ketishi",), ("charchash",)])
 def test_engine_failure_keeps_zone_and_alerts_doctor(
-    client: TestClient, session: Session, catalogue, enqueued, monkeypatch, codes, urgent
+    client: TestClient, session: Session, catalogue, enqueued, monkeypatch, codes
 ) -> None:
     def boom(*_args, **_kwargs):
         raise RuntimeError("engine exploded")
@@ -243,7 +245,7 @@ def test_engine_failure_keeps_zone_and_alerts_doctor(
     res = _submit(client, patient, catalogue, *codes)
 
     assert res.status_code == 201
-    assert res.json()["data"]["urgent"] is urgent  # red-flag tick alone still means urgent
+    assert res.json()["data"]["title_uz"] == "Shikoyatingiz yuborildi"
     session.refresh(pregnancy)
     assert pregnancy.current_zone is Zone.YELLOW  # never a silent Green
     assert len(_events(session, pregnancy)) == events_before
@@ -300,11 +302,11 @@ def test_symptom_list_puts_urgent_section_first(
     assert "weight" not in rows[0]
 
 
-def test_screen_is_identical_whatever_the_zone_unless_she_taps_a_danger_sign(
+def test_screen_is_identical_whatever_the_zone_even_for_danger_signs(
     client: TestClient, session: Session, catalogue, enqueued
 ) -> None:
     """The result screen must not leak the zone: Green, Yellow, score-Red, BP-Red and
-    held-Red all get byte-identical text. Only a danger sign she tapped is urgent."""
+    held-Red — and even a danger sign she tapped — all get byte-identical text."""
 
     def screen(zone: Zone, *codes: str, bp: int | None = None) -> dict:
         patient, pregnancy = _mother(session, zone=zone)
@@ -329,8 +331,35 @@ def test_screen_is_identical_whatever_the_zone_unless_she_taps_a_danger_sign(
     bp_red = screen(Zone.GREEN, "charchash", bp=150)  # latest checkup ≥ 140 → Red
     held_red = screen(Zone.RED, "charchash")
 
-    assert green == yellow == score_red == bp_red == held_red
-    assert green["urgent"] is False and green["doctor"] is None
+    danger = screen(Zone.GREEN, "suv_ketishi")  # instant Red flag
+    assert green == yellow == score_red == bp_red == held_red == danger
+    assert set(green) == {"title_uz", "message_uz", "instructions_uz"}
 
-    danger = screen(Zone.GREEN, "suv_ketishi")
-    assert danger["urgent"] is True and danger["doctor"] is not None
+
+# --------------------------------------------------------------------------- emergency contacts
+
+
+def test_emergency_contacts_are_always_available(client: TestClient, session: Session) -> None:
+    """Independent of any report: clinic 24/7 line, her doctor, and 103."""
+    patient, _ = _mother(session)
+    clinic = session.get_one(Clinic, session.get_one(Doctor, patient.doctor_id).clinic_id)
+    clinic.emergency_phone = "+998622240303"
+    session.flush()
+
+    data = client.get("/api/v1/patient/emergency-contacts", headers=bearer(patient)).json()["data"]
+
+    assert data == {
+        "clinic_name": clinic.name,
+        "clinic_phone": "+998622240303",
+        "doctor_name": "Test Shifokor",
+        "doctor_phone": "+998901112233",
+        "ambulance": "103",
+    }
+
+
+def test_emergency_contacts_need_a_bound_doctor_and_a_patient_token(
+    client: TestClient, session: Session
+) -> None:
+    url = "/api/v1/patient/emergency-contacts"
+    assert client.get(url, headers=bearer(make_patient(session))).status_code == 409
+    assert client.get(url, headers=bearer(make_doctor(session))).status_code == 403

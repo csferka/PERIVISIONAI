@@ -18,6 +18,8 @@ class Clinic(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     region: Mapped[str] = mapped_column(String(120))
     district: Mapped[str | None] = mapped_column(String(120))
     address: Mapped[str | None] = mapped_column(String(500))
+    # 24/7 line the mother can call any time from her app (her "Shoshilinch aloqa").
+    emergency_phone: Mapped[str | None] = mapped_column(String(32))
     revenue_share_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), server_default="0")
 
 

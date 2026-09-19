@@ -12,6 +12,7 @@ from app.models import Clinic, Doctor, HealthCondition, Patient, Pregnancy
 from app.models.enums import PregnancyStatus, ZoneSource
 from app.schemas.directory import ClinicOut, DoctorPublicOut
 from app.schemas.patient import (
+    EmergencyContactsOut,
     HealthConditionOut,
     HealthConditionsIn,
     HealthOptionOut,
@@ -20,7 +21,7 @@ from app.schemas.patient import (
     ProfileIn,
     ProfileOut,
 )
-from app.services import health_catalog, risk
+from app.services import health_catalog, patient_messages, risk
 
 FULL_TERM_DAYS = 280
 MAX_GESTATION_DAYS = 42 * 7
@@ -145,4 +146,18 @@ def pregnancy_out(session: Session, pregnancy: Pregnancy) -> PregnancyOut:
         progress=round(min(max((today - pregnancy.lmp_date).days / span, 0), 1), 3),
         doctor=DoctorPublicOut.model_validate(doctor),
         clinic=ClinicOut.model_validate(clinic),
+    )
+
+
+def emergency_contacts(session: Session, patient: Patient) -> EmergencyContactsOut:
+    if patient.doctor_id is None:
+        raise ConflictError("Enter your doctor's invite code first.", code="doctor_not_bound")
+    doctor = session.get_one(Doctor, patient.doctor_id)
+    clinic = session.get_one(Clinic, doctor.clinic_id)
+    return EmergencyContactsOut(
+        clinic_name=clinic.name,
+        clinic_phone=clinic.emergency_phone,
+        doctor_name=doctor.full_name,
+        doctor_phone=doctor.phone,
+        ambulance=patient_messages.AMBULANCE_NUMBER,
     )

@@ -296,10 +296,11 @@ def build(today: date, now: datetime, password_hash: str, tz: ZoneInfo) -> SeedR
     doctor_id = sid("doctor:demo")
     clinic_id = sid("clinic:urganch")
 
-    for key, name, district, share in (
-        ("urganch", "Urganch Oilaviy Klinikasi", "Urganch shahri", "20.00"),
-        ("xiva", "Xiva Ona va Bola Markazi", "Xiva shahri", "15.00"),
-        ("hazorasp", "Hazorasp Tibbiyot Markazi", "Hazorasp tumani", "15.00"),
+    # Emergency lines are fictional demo numbers.
+    for key, name, district, share, emergency in (
+        ("urganch", "Urganch Oilaviy Klinikasi", "Urganch shahri", "20.00", "+998622240303"),
+        ("xiva", "Xiva Ona va Bola Markazi", "Xiva shahri", "15.00", "+998623750202"),
+        ("hazorasp", "Hazorasp Tibbiyot Markazi", "Hazorasp tumani", "15.00", "+998625210101"),
     ):
         rows.add(
             "clinic",
@@ -310,6 +311,7 @@ def build(today: date, now: datetime, password_hash: str, tz: ZoneInfo) -> SeedR
                 "district": district,
                 "address": None,
                 "revenue_share_pct": Decimal(share),
+                "emergency_phone": emergency,
             },
         )
 

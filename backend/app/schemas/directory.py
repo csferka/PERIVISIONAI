@@ -15,6 +15,7 @@ class ClinicOut(BaseModel):
     region: str
     district: str | None
     address: str | None
+    emergency_phone: str | None = None
 
 
 class DoctorPublicOut(BaseModel):

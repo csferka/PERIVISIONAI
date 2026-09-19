@@ -21,7 +21,6 @@ from app.core.errors import AppError, ConflictError
 from app.engine import EngineResult, SymptomReportInput, Zone, evaluate_symptom_report
 from app.models import (
     Alert,
-    Doctor,
     Notification,
     Patient,
     Pregnancy,
@@ -31,7 +30,6 @@ from app.models import (
     ZoneEvent,
 )
 from app.models.enums import AlertKind, NotificationKind, ZoneSource
-from app.schemas.directory import DoctorPublicOut
 from app.schemas.patient import SymptomReportOut
 from app.services import jobs, onboarding, patient_messages, risk
 
@@ -41,7 +39,6 @@ logger = logging.getLogger(__name__)
 @dataclass
 class _Outcome:
     report: SymptomReport
-    urgent: bool
     zone: Zone | None  # None when scoring failed
     event: ZoneEvent | None = None
     alert: Alert | None = None
@@ -70,7 +67,7 @@ def submit(session: Session, patient: Patient, symptom_ids: list[uuid.UUID]) -> 
 
     session.commit()
     _enqueue_jobs(outcome)
-    return _patient_response(session, patient, outcome)
+    return _patient_response(outcome)
 
 
 # --------------------------------------------------------------------------- steps
@@ -114,9 +111,7 @@ def _record_result(
     event = risk.record_zone_event(
         session, pregnancy, source=ZoneSource.SYMPTOM_REPORT, source_id=report.id, result=result
     )
-    # Urgent screen only for a red flag from symptoms she tapped in THIS report — never for
-    # a Red that comes from scoring, measurements or a held zone (that would leak the zone).
-    outcome = _Outcome(report, urgent=result.red_flag, zone=result.zone, event=event)
+    outcome = _Outcome(report, zone=result.zone, event=event)
 
     kind = _alert_kind(previous, result)
     if kind is not None:
@@ -166,8 +161,7 @@ def _record_failure(
     )
     session.add(alert)
     session.flush()
-    # Engine-independent safety net for her screen: any urgent-section symptom → urgent.
-    return _Outcome(report, urgent=any(s.is_red_flag for s in symptoms), zone=None, alert=alert)
+    return _Outcome(report, zone=None, alert=alert)
 
 
 def _enqueue_jobs(outcome: _Outcome) -> None:
@@ -181,14 +175,13 @@ def _enqueue_jobs(outcome: _Outcome) -> None:
         jobs.enqueue("red_alert_reminder", alert_id=outcome.alert.id)
 
 
-def _patient_response(session: Session, patient: Patient, outcome: _Outcome) -> SymptomReportOut:
-    doctor = session.get_one(Doctor, patient.doctor_id)
-    message = patient_messages.urgent(doctor.phone) if outcome.urgent else patient_messages.RECEIVED
+def _patient_response(outcome: _Outcome) -> SymptomReportOut:
+    """The same neutral text for every report (team decision 2026-09-19): her screen never
+    signals danger. She can reach the clinic / 103 any time via emergency contacts."""
+    message = patient_messages.RECEIVED
     return SymptomReportOut(
         report_id=outcome.report.id,
-        urgent=message.urgent,
         title_uz=message.title_uz,
         message_uz=message.message_uz,
         instructions_uz=list(message.instructions_uz),
-        doctor=DoctorPublicOut.model_validate(doctor) if message.urgent else None,
     )

@@ -7,6 +7,7 @@ from app.core.envelope import Envelope
 from app.schemas.directory import RedeemCodeIn, RedeemCodeOut
 from app.schemas.patient import (
     ConsentOut,
+    EmergencyContactsOut,
     HealthConditionOut,
     HealthConditionsIn,
     HealthOptionOut,
@@ -72,3 +73,11 @@ def create_pregnancy(
 def get_pregnancy(patient: CurrentPatient, session: DbSession) -> Envelope[PregnancyOut]:
     pregnancy = onboarding.active_pregnancy(session, patient)
     return Envelope(data=onboarding.pregnancy_out(session, pregnancy))
+
+
+@router.get("/emergency-contacts", response_model=Envelope[EmergencyContactsOut])
+def emergency_contacts(
+    patient: CurrentPatient, session: DbSession
+) -> Envelope[EmergencyContactsOut]:
+    """Always available, independent of any report: clinic 24/7 line, her doctor, 103."""
+    return Envelope(data=onboarding.emergency_contacts(session, patient))

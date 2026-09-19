@@ -37,6 +37,7 @@ export interface Clinic {
   region: string;
   district: string | null;
   address: string | null;
+  emergency_phone?: string | null;
 }
 
 /** Stored in zone_event.triggered_rules; `code`/`stage`/`zone` always present. */
@@ -268,14 +269,21 @@ export interface HealthOption {
   label_uz: string;
 }
 
-/** POST /symptom-reports response — deliberately without zone or score. */
+/** POST /symptom-reports response — identical for every report: no zone, score or urgency. */
 export interface ReportResult {
   report_id: string;
-  urgent: boolean;
   title_uz: string;
   message_uz: string;
   instructions_uz: string[];
-  doctor: DoctorPublic | null;
+}
+
+/** Always available from any screen, independent of reports. */
+export interface EmergencyContacts {
+  clinic_name: string;
+  clinic_phone: string | null;
+  doctor_name: string;
+  doctor_phone: string;
+  ambulance: string;
 }
 
 // ---------------------------------------------------------------- projection (design D10)

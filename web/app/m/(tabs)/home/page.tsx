@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { ContactList } from "@/components/mother/EmergencyContacts";
 import { Screen } from "@/components/mother/ui";
 import { ErrorState, Loading } from "@/components/ui";
 import { useInbox, useMotherMe, usePregnancy } from "@/hooks/mother";
@@ -73,12 +74,9 @@ export default function Home() {
       </Link>
 
       <section className="mt-6 rounded-2xl bg-surface-2 p-5">
-        <p className="text-xs font-medium text-ink-muted">Shifokoringiz</p>
-        <p className="mt-1 font-semibold text-ink">{p.doctor.full_name}</p>
-        <p className="text-sm text-ink-2">{p.clinic.name}</p>
-        <a href={`tel:${p.doctor.phone.replace(/\s/g, "")}`} className="mt-2 inline-block text-sm font-semibold text-accent">
-          {p.doctor.phone}
-        </a>
+        <p className="font-semibold text-ink">Shoshilinch aloqa</p>
+        <p className="mt-0.5 mb-3 text-sm text-ink-2">Istalgan vaqtda qoʻngʻiroq qilishingiz mumkin.</p>
+        <ContactList />
       </section>
     </Screen>
   );

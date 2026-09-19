@@ -17,30 +17,9 @@ class PatientMessage:
     instructions_uz: tuple[str, ...]
 
 
-def urgent(doctor_phone: str | None) -> PatientMessage:
-    """Only for a danger sign SHE tapped (bleeding, fluid leak, early contractions, no
-    movement): it answers what she reported, not anything the system computed about her."""
-    call_doctor = (
-        f"Hoziroq shifokoringizga qoʻngʻiroq qiling: {doctor_phone}."
-        if doctor_phone
-        else "Hoziroq shifokoringizga qoʻngʻiroq qiling."
-    )
-    return PatientMessage(
-        urgent=True,
-        title_uz="Darhol yordam oling",
-        message_uz="Siz belgilagan belgi shoshilinch koʻrikni talab qiladi. "
-        "Shifokoringiz xabardor qilindi.",
-        instructions_uz=(
-            call_doctor,
-            f"Javob boʻlmasa, {AMBULANCE_NUMBER} ga qoʻngʻiroq qiling yoki eng yaqin "
-            "tugʻruqxonaga boring.",
-        ),
-    )
-
-
-# One identical screen for EVERY report without a danger sign she tapped herself — Green,
-# Yellow, and score/BP-based Red all look the same to her, so the screen reveals nothing
-# about the zone. The doctor is alerted separately and calls her when needed.
+# One identical screen for EVERY report, red-flag symptoms included: the screen never tells
+# her she is in danger. The doctor is alerted (alarm) and calls her; she can reach the
+# clinic's 24/7 line, her doctor or 103 at any time from "Shoshilinch aloqa".
 RECEIVED = PatientMessage(
     urgent=False,
     title_uz="Shikoyatingiz yuborildi",

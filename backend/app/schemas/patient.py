@@ -98,14 +98,24 @@ class SymptomReportIn(BaseModel):
 
 
 class SymptomReportOut(BaseModel):
-    """Deliberately no zone: design §9 — advice text and `urgent`, never the colour."""
+    """Identical for every report — no zone, score, urgency or danger wording, even for a
+    red-flag symptom (team decision 2026-09-19, superseding design §9's `urgent` flag).
+    Emergency contacts are always available separately: GET /patient/emergency-contacts."""
 
     report_id: uuid.UUID
-    urgent: bool
     title_uz: str
     message_uz: str
     instructions_uz: list[str]
-    doctor: DoctorPublicOut | None  # present when urgent: tap-to-call on the emergency screen
+
+
+class EmergencyContactsOut(BaseModel):
+    """Numbers she can call any time, from any screen, without filing a report."""
+
+    clinic_name: str
+    clinic_phone: str | None  # the clinic's 24/7 line
+    doctor_name: str
+    doctor_phone: str
+    ambulance: str
 
 
 class MotherAppointmentOut(BaseModel):

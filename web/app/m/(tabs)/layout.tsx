@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
+import { EmergencyButton } from "@/components/mother/EmergencyContacts";
 import { cx, Loading } from "@/components/ui";
 import { useMotherMe } from "@/hooks/mother";
 import { isLoggedIn } from "@/lib/auth";
@@ -27,10 +28,36 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
     else if (me.data && firstPendingStep(me.data)) router.replace("/m/onboarding");
   }, [me.data, router]);
 
-  if (!me.data || firstPendingStep(me.data)) return <Loading />;
+  // The header (with the emergency contacts) renders before anything else loads, so it
+  // stays reachable even when the server cannot be reached.
+  const header = (
+    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/95 px-5 py-2 backdrop-blur">
+      <span className="text-sm font-semibold text-ink">Onalik</span>
+      <EmergencyButton />
+    </header>
+  );
+
+  if (!me.data || firstPendingStep(me.data)) {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        {header}
+        {me.isError ? (
+          <div className="px-5 py-10 text-center text-sm text-ink-2">
+            <p>Server bilan aloqa yoʻq.</p>
+            <button onClick={() => me.refetch()} className="mt-3 font-semibold text-accent">
+              Qayta urinish
+            </button>
+          </div>
+        ) : (
+          <Loading />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
+      {header}
       <main className="flex-1 pb-24">{children}</main>
       <nav
         aria-label="Asosiy menyu"

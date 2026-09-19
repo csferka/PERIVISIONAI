@@ -31,7 +31,7 @@ ipconfig getifaddr en0                     # laptop IP for the phone
 |---|---|---|---|
 | 1 | Projector | Show *Bemorlar*: calm, Green and Yellow. | "Three pregnant women between visits." |
 | 2 | Phone | *Oʻzimni yomon his qilyapman* → toggle **Qon ketishi** → *Yuborish*. | "Zulfiya, week 29, notices bleeding." |
-| 3 | Phone | Emergency screen: call doctor / 103. Point out: **no colour, no zone**. | "She gets instructions, never a diagnosis." |
+| 3 | Phone | Calm screen: *Shikoyatingiz yuborildi* — the same for every report. Tap **Aloqa** (top right): clinic 24/7, her doctor, 103. | "She is never frightened by the app and never shown a risk level. Help is one tap away at any time, even offline." |
 | 4 | Projector | Within ~15 s the **alarm rings** and a red banner covers every page. It does not stop until acknowledged: press **Koʻrish** (opens her page). | "Nobody typed anything. The doctor cannot miss it — it rings until someone looks. The rule that fired is on screen." |
 | 5 | Projector | *Bemorlar* → **Nilufar** → *Prognoz · 4 hafta*. Hover week 34. | "BP 118 → 126 → 134. At week 34 she crosses 140. Her next appointment is in three weeks. We are telling him now." |
 | 6 | Projector | *Yangi koʻrik* → systolic **142**, diastolic **94** → *Saqlash*. Badge turns **Qizil**; reason `≥ 140` shown. | "The checkup is the most trusted input; it moves the zone, with its reason." |

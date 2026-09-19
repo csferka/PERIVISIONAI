@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motherApi } from "@/lib/api";
 import type {
   DocType,
+  EmergencyContacts,
   HealthOption,
   MotherDocument,
   InboxItem,
@@ -20,6 +21,7 @@ const keys = {
   me: ["m", "me"] as const,
   inbox: ["m", "inbox"] as const,
   documents: ["m", "documents"] as const,
+  contacts: ["m", "emergency-contacts"] as const,
   pregnancy: ["m", "pregnancy"] as const,
   symptoms: ["m", "symptoms"] as const,
   healthOptions: ["m", "health-options"] as const,
@@ -129,6 +131,36 @@ export function useUploadDocument() {
       return (await motherApi.upload<MotherDocument>("/documents", form)).data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.documents }),
+  });
+}
+
+const CONTACTS_CACHE = "pzm.m.emergency-contacts";
+
+function cachedContacts(): EmergencyContacts | undefined {
+  try {
+    const raw = window.localStorage.getItem(CONTACTS_CACHE);
+    return raw ? (JSON.parse(raw) as EmergencyContacts) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Emergency numbers, remembered on the phone so the sheet still works with no internet. */
+export function useEmergencyContacts() {
+  return useQuery({
+    queryKey: keys.contacts,
+    queryFn: async () => {
+      const data = (await motherApi.get<EmergencyContacts>("/patient/emergency-contacts")).data;
+      try {
+        window.localStorage.setItem(CONTACTS_CACHE, JSON.stringify(data));
+      } catch {
+        // storage blocked: the live copy still works while online
+      }
+      return data;
+    },
+    initialData: typeof window === "undefined" ? undefined : cachedContacts,
+    initialDataUpdatedAt: 0, // always refresh from the server, but show the cached copy at once
+    staleTime: 60_000,
   });
 }
 

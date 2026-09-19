@@ -6,25 +6,23 @@ import { useState } from "react";
 import { ReportResult, type ResultView } from "@/components/mother/ReportResult";
 import { BigButton, FormError } from "@/components/mother/ui";
 import { cx, ErrorState, Loading } from "@/components/ui";
-import { usePregnancy, useSubmitReport, useSymptomList } from "@/hooks/mother";
+import { useSubmitReport, useSymptomList } from "@/hooks/mother";
 import { ApiError, errorMessage } from "@/lib/api";
 import type { SymptomOption } from "@/lib/types";
 
-/** Shown when the report could not be delivered but she ticked an urgent symptom:
- *  a dead network must never hide an emergency. */
-const OFFLINE_URGENT = {
-  title: "Darhol yordam oling",
-  message: "Xabar yuborilmadi — aloqa yoʻq. Belgilagan holatingiz shoshilinch.",
+/** Shown when the report could not be delivered — identical whatever she ticked, so it
+ *  reveals nothing; it points to the always-available emergency contacts. */
+const NOT_SENT = {
+  title: "Xabar yuborilmadi",
+  message: "Internet aloqasi yoʻq, shikoyatingiz shifokorga yetib bormadi.",
   instructions: [
-    "Hoziroq shifokoringizga qoʻngʻiroq qiling.",
-    "Javob boʻlmasa, 103 ga qoʻngʻiroq qiling yoki eng yaqin tugʻruqxonaga boring.",
+    "Aloqa tiklangach qayta yuboring. Kerak boʻlsa, pastdagi tugma orqali qoʻngʻiroq qiling.",
   ],
 };
 
 export default function Shikoyat() {
   const router = useRouter();
   const symptoms = useSymptomList();
-  const pregnancy = usePregnancy();
   const submit = useSubmitReport();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<ResultView | null>(null);
@@ -43,22 +41,11 @@ export default function Shikoyat() {
     });
 
   function send() {
-    const ids = [...picked];
-    submit.mutate(ids, {
-      onSuccess: (r) =>
-        setResult({
-          urgent: r.urgent,
-          title: r.title_uz,
-          message: r.message_uz,
-          instructions: r.instructions_uz,
-          doctor: r.doctor,
-        }),
+    submit.mutate([...picked], {
+      onSuccess: (r) => setResult({ title: r.title_uz, message: r.message_uz, instructions: r.instructions_uz }),
       onError: (err) => {
         const unreachable = !(err instanceof ApiError) || err.status === 0 || err.status >= 500;
-        const pickedUrgent = urgent.some((s) => picked.has(s.id));
-        if (unreachable && pickedUrgent) {
-          setResult({ urgent: true, ...OFFLINE_URGENT, doctor: pregnancy.data?.doctor ?? null });
-        }
+        if (unreachable) setResult(NOT_SENT);
       },
     });
   }
@@ -77,11 +64,13 @@ export default function Shikoyat() {
         <p className="mt-1 text-sm text-ink-2">Sizda bor belgilarni tanlang va yuboring.</p>
       </div>
 
+      {/* Red-flag symptoms stay first (design order) but are labelled and styled neutrally:
+          filling in the form must not tell her that a symptom means danger. */}
       <section className="mt-5 px-5" aria-labelledby="urgent-heading">
-        <h2 id="urgent-heading" className="mb-2 text-sm font-semibold text-zone-red">
-          Shoshilinch belgilar
+        <h2 id="urgent-heading" className="mb-2 text-sm font-semibold text-ink-2">
+          Asosiy belgilar
         </h2>
-        <SymptomList items={urgent} picked={picked} onToggle={toggle} emphasis />
+        <SymptomList items={urgent} picked={picked} onToggle={toggle} />
       </section>
 
       <section className="mt-6 px-5" aria-labelledby="other-heading">
@@ -107,15 +96,13 @@ function SymptomList({
   items,
   picked,
   onToggle,
-  emphasis = false,
 }: {
   items: SymptomOption[];
   picked: Set<string>;
   onToggle: (id: string) => void;
-  emphasis?: boolean;
 }) {
   return (
-    <ul className={cx("divide-y divide-border rounded-2xl border", emphasis ? "border-zone-red/40" : "border-border")}>
+    <ul className="divide-y divide-border rounded-2xl border border-border">
       {items.map((s) => {
         const on = picked.has(s.id);
         return (
