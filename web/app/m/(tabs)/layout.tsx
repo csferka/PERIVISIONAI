@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { EmergencyButton } from "@/components/mother/EmergencyContacts";
 import { cx, Loading } from "@/components/ui";
+import { Brand } from "@/components/ui/Brand";
 import { useMotherMe } from "@/hooks/mother";
 import { isLoggedIn } from "@/lib/auth";
 import { firstPendingStep } from "@/lib/onboarding";
@@ -32,7 +33,13 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
   // stays reachable even when the server cannot be reached.
   const header = (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/95 px-5 py-2 backdrop-blur">
-      <span className="text-sm font-semibold text-ink">Onalik</span>
+      <div className="flex items-center gap-2.5">
+        <Brand compact href="/m/home" />
+        <span className="leading-tight">
+          <span className="block text-sm font-bold text-ink">PeriVision</span>
+          <span className="block text-[10px] font-semibold tracking-wide text-ink-muted uppercase">Bemor portali</span>
+        </span>
+      </div>
       <EmergencyButton />
     </header>
   );

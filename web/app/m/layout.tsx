@@ -14,5 +14,5 @@ export const viewport: Viewport = {
 
 /** Phone frame: a single centred column, also readable when opened on a laptop. */
 export default function MotherLayout({ children }: { children: ReactNode }) {
-  return <div className="mx-auto min-h-dvh max-w-md bg-surface shadow-sm">{children}</div>;
+  return <div className="mx-auto min-h-dvh max-w-md bg-surface shadow-[0_0_50px_rgb(16_32_51_/_0.08)]">{children}</div>;
 }

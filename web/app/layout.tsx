@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 
 import Providers from "./providers";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: "Perinatal Monitoring",
-  description: "Homilador ayollarni tashriflar orasida kuzatish — shifokor paneli",
+  title: {
+    default: "PeriVision — perinatal kuzatuv",
+    template: "%s · PeriVision",
+  },
+  description: "Homiladorlik davrida bemor va shifokorni bogʻlaydigan perinatal kuzatuv platformasi",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="uz">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className="antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

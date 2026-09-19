@@ -26,7 +26,7 @@ class ProfileIn(BaseModel):
     region: Text
     district: Text
     mahalla: Text
-    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+    address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
 class ProfileOut(ProfileIn):

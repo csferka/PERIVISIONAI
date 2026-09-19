@@ -48,6 +48,7 @@ export function EmergencyButton() {
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
         className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium text-ink"
       >
@@ -68,6 +69,7 @@ export function EmergencySheet({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col justify-end bg-black/40" onClick={onClose}>
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="Shoshilinch aloqa"
         className="space-y-4 rounded-t-3xl bg-surface p-5 pb-8"
         onClick={(e) => e.stopPropagation()}
@@ -77,7 +79,7 @@ export function EmergencySheet({ onClose }: { onClose: () => void }) {
           <p className="text-sm text-ink-2">Istalgan vaqtda qoʻngʻiroq qilishingiz mumkin.</p>
         </div>
         <ContactList />
-        <button onClick={onClose} className="min-h-12 w-full text-sm text-ink-2">
+        <button type="button" onClick={onClose} className="min-h-12 w-full text-sm font-medium text-ink-2 hover:text-ink">
           Yopish
         </button>
       </div>

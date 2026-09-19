@@ -156,6 +156,15 @@ def test_birth_date_must_be_in_the_past(client: TestClient, session: Session) ->
     assert res.status_code == 400
 
 
+def test_profile_requires_a_specific_address(client: TestClient, session: Session) -> None:
+    patient = make_patient(session)
+    body = {key: value for key, value in PROFILE.items() if key != "address"}
+
+    res = client.put(f"{API}/patient/profile", headers=bearer(patient), json=body)
+
+    assert res.status_code == 422
+
+
 def test_doctor_cannot_use_patient_onboarding(client: TestClient, session: Session) -> None:
     doctor = make_doctor(session)
     res = client.post(f"{API}/patient/pregnancy", headers=bearer(doctor), json=_pregnancy_body())

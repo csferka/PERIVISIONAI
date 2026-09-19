@@ -3,6 +3,16 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 
 import { cx, Spinner } from "@/components/ui";
+import { Brand, PortalLabel } from "@/components/ui/Brand";
+
+export function PatientPortalHeader({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={cx("flex items-center justify-between gap-3", compact ? "px-5 py-4" : "mb-9")}>
+      <Brand href="/" />
+      <PortalLabel role="patient" />
+    </div>
+  );
+}
 
 export function BigButton({
   variant = "primary",
@@ -18,10 +28,10 @@ export function BigButton({
   return (
     <button
       className={cx(
-        "flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold",
-        "transition active:scale-[0.99] disabled:opacity-50",
-        variant === "primary" && "bg-accent text-white",
-        variant === "secondary" && "border border-border bg-surface text-ink",
+        "flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold shadow-sm",
+        "transition hover:-translate-y-px active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0",
+        variant === "primary" && "bg-accent text-white hover:shadow-md",
+        variant === "secondary" && "border border-border bg-surface text-ink hover:border-ink-muted hover:bg-surface-2",
         variant === "urgent" && "bg-zone-red text-white",
         className,
       )}
@@ -41,9 +51,9 @@ export function MField({
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-ink-2">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold text-ink-2">{label}</span>
       <input
-        className="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+        className="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-ink outline-none placeholder:text-ink-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20"
         {...props}
       />
       {hint && <span className="mt-1 block text-xs text-ink-muted">{hint}</span>}
@@ -53,9 +63,9 @@ export function MField({
 
 export function Screen({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
   return (
-    <div className="px-5 pt-6 pb-8">
-      {title && <h1 className="text-2xl font-semibold text-ink">{title}</h1>}
-      {subtitle && <p className="mt-1 text-sm text-ink-2">{subtitle}</p>}
+    <div className="px-5 pt-6 pb-8 sm:px-6">
+      {title && <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink">{title}</h1>}
+      {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{subtitle}</p>}
       <div className={title ? "mt-6" : ""}>{children}</div>
     </div>
   );

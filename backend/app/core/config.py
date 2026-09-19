@@ -42,8 +42,9 @@ class Settings(BaseSettings):
     # LLM explanation (design §7 stage 4). Unset key => the job is skipped and logged;
     # zones never depend on it.
     openai_api_key: str | None = None
-    llm_model: str = "gpt-5.5"
-    llm_effort: str = "medium"  # a 2–3 sentence explanation; raise only if evals show a gap
+    llm_model: str = "gpt-4o-mini"
+    # Set only for models that support reasoning effort. gpt-4o-mini does not need it.
+    llm_effort: str | None = None
 
     # OCR is off for now (team decision 2026-09-19): the doctor reads and compares the
     # photos himself. The worker job stays; setting this True re-enables it for new uploads.

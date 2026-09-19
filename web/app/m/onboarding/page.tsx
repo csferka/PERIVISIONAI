@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { BigButton, FormError, MField, Screen } from "@/components/mother/ui";
+import { BigButton, FormError, MField, PatientPortalHeader, Screen } from "@/components/mother/ui";
 import { cx, Loading } from "@/components/ui";
 import { useHealthOptions, useMotherMe, useOnboardingStep } from "@/hooks/mother";
 import { errorMessage } from "@/lib/api";
@@ -34,6 +34,7 @@ function Flow({ start, onFinish }: { start: Step; onFinish: () => void }) {
 
   return (
     <div>
+      <PatientPortalHeader compact />
       <div className="flex gap-1.5 px-5 pt-5" aria-label={`Qadam ${index + 1} / ${STEPS.length}`}>
         {STEPS.map((s, i) => (
           <span key={s} className={cx("h-1.5 flex-1 rounded-full", i <= index ? "bg-accent" : "bg-surface-2")} />
@@ -147,7 +148,7 @@ interface ProfileBody {
   region: string;
   district: string;
   mahalla: string;
-  address?: string;
+  address: string;
 }
 
 function ProfileStep({ onDone }: { onDone: () => void }) {
@@ -164,21 +165,21 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
   const save = useOnboardingStep<ProfileBody, unknown>("put", "/patient/profile");
 
   return (
-    <Screen title="Shaxsiy maʼlumotlar" subtitle="Shifokoringiz siz bilan bogʻlanishi uchun.">
+    <Screen title="Shaxsiy maʼlumotlar" subtitle="Shifokoringiz sizni aniq tanishi va zarur holatda manzilingizni bilishi uchun.">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const { address, ...required } = f;
-          save.mutate(address ? { ...required, address } : required, { onSuccess: onDone });
+          save.mutate(f, { onSuccess: onDone });
         }}
         className="space-y-4"
       >
-        <MField label="Ism-familiya" required value={f.full_name} onChange={(e) => set("full_name")(e.target.value)} />
-        <MField label="Telefon" type="tel" required placeholder="+998 90 123 45 67" value={f.phone} onChange={(e) => set("phone")(e.target.value)} />
+        <MField label="Ism-familiya" autoComplete="name" required value={f.full_name} onChange={(e) => set("full_name")(e.target.value)} />
+        <MField label="Telefon" type="tel" autoComplete="tel" required placeholder="+998 90 123 45 67" value={f.phone} onChange={(e) => set("phone")(e.target.value)} />
         <MField label="Tugʻilgan sana" type="date" required value={f.birth_date} onChange={(e) => set("birth_date")(e.target.value)} />
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-2">Viloyat</span>
           <select
+            required
             value={f.region}
             onChange={(e) => set("region")(e.target.value)}
             className="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-ink"
@@ -188,9 +189,18 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
             ))}
           </select>
         </label>
-        <MField label="Tuman / shahar" required value={f.district} onChange={(e) => set("district")(e.target.value)} />
-        <MField label="Mahalla" required value={f.mahalla} onChange={(e) => set("mahalla")(e.target.value)} />
-        <MField label="Manzil (ixtiyoriy)" value={f.address} onChange={(e) => set("address")(e.target.value)} />
+        <MField label="Tuman / shahar" autoComplete="address-level2" required value={f.district} onChange={(e) => set("district")(e.target.value)} />
+        <MField label="Mahalla" autoComplete="address-level3" required value={f.mahalla} onChange={(e) => set("mahalla")(e.target.value)} />
+        <MField
+          label="Koʻcha, uy va xonadon raqami"
+          autoComplete="street-address"
+          required
+          minLength={3}
+          placeholder="Masalan: Al-Xorazmiy ko'chasi, 22-uy, 14-xonadon"
+          hint="Aniq manzil faqat sizga biriktirilgan shifokorga koʻrsatiladi"
+          value={f.address}
+          onChange={(e) => set("address")(e.target.value)}
+        />
         <FormError message={save.isError ? errorMessage(save.error) : null} />
         <BigButton type="submit" loading={save.isPending}>
           Davom etish

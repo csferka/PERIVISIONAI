@@ -32,7 +32,8 @@ export function ProfilePanel({ patient }: { patient: PatientDetail }) {
         <Row label="Homiladorlik" value={p ? `${p.pregnancy_number}-homiladorlik` : "—"} />
         <Row label="Tugʻish sanasi" value={p ? formatDate(p.due_date) : "—"} />
         <Row label="Keyingi qabul" value={formatDate(patient.next_appointment_at)} />
-        <Row label="Manzil" value={location || "—"} />
+        <Row label="Hudud" value={location || "—"} />
+        <Row label="Aniq manzil" value={patient.address || "—"} />
         <Row label="Rozilik" value={patient.consent_at ? formatDate(patient.consent_at) : "berilmagan"} />
       </dl>
       <p className="mt-3 mb-1.5 text-xs font-medium text-ink-2">Kasalliklar va asoratlar</p>

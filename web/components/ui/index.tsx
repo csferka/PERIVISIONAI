@@ -9,8 +9,8 @@ function cx(...classes: (string | false | null | undefined)[]): string {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-accent text-white hover:brightness-110",
-  secondary: "border border-border bg-surface text-ink hover:bg-surface-2",
+  primary: "bg-accent text-white shadow-sm hover:-translate-y-px hover:brightness-105 hover:shadow-md",
+  secondary: "border border-border bg-surface text-ink shadow-sm hover:border-ink-muted hover:bg-surface-2",
   ghost: "text-ink-2 hover:bg-surface-2",
   danger: "bg-zone-red text-white hover:brightness-110",
 };
@@ -26,7 +26,7 @@ export function Button({
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium",
+        "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold",
         "transition disabled:cursor-not-allowed disabled:opacity-50",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         VARIANT[variant],
@@ -48,10 +48,10 @@ export function Card({ title, action, children, className }: {
   className?: string;
 }) {
   return (
-    <section className={cx("rounded-xl border border-border bg-surface", className)}>
+    <section className={cx("rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgb(16_32_51_/_0.04)]", className)}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-ink">{title}</h2>
+          <h2 className="text-sm font-bold text-ink">{title}</h2>
           {action}
         </header>
       )}
@@ -115,10 +115,10 @@ export function Field({ label, error, hint, ...props }: InputHTMLAttributes<HTML
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-ink-2">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold text-ink-2">{label}</span>
       <input
         className={cx(
-          "w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink outline-none",
+          "min-h-11 w-full rounded-xl border bg-surface px-3.5 py-2 text-sm text-ink outline-none placeholder:text-ink-muted/70",
           "focus:border-accent focus:ring-2 focus:ring-accent/20",
           error ? "border-zone-red" : "border-border",
         )}

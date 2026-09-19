@@ -84,8 +84,8 @@ def test_explanation_request_shape_and_no_identity(session: Session, red_event: 
     tasks.llm_explain(str(red_event.id), session=session, client=fake)
 
     [call] = fake.calls
-    assert call["model"] == "gpt-5.5"
-    assert call["reasoning_effort"] == get_settings().llm_effort
+    assert call["model"] == "gpt-4o-mini"
+    assert "reasoning_effort" not in call
     system, user = call["messages"]
     assert system["role"] == "developer"
     assert "never propose a different zone" in system["content"].lower()

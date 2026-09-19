@@ -3,14 +3,14 @@
 /* Design tokens. Zone colours are the reserved STATUS palette (dataviz skill): they are
    never used for anything but zones, and always appear with a text label. */
 :root {
-  --page: #f6f6f3;
-  --surface: #fcfcfb;
-  --surface-2: #f0efeb;
-  --border: #e3e2dc;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --ink-muted: #898781;
-  --accent: #2a78d6;
+  --page: #f4f7fb;
+  --surface: #ffffff;
+  --surface-2: #edf3f9;
+  --border: #dce4ed;
+  --ink: #102033;
+  --ink-2: #45566a;
+  --ink-muted: #718096;
+  --accent: #1f6feb;
   --accent-ink: #ffffff;
 
   --zone-green: #0ca30c;
@@ -35,14 +35,34 @@
   --color-zone-green: var(--zone-green);
   --color-zone-yellow: var(--zone-yellow);
   --color-zone-red: var(--zone-red);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 
 body {
   background: var(--page);
   color: var(--ink);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  min-width: 320px;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(31 111 235 / 0.18);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 150ms;
 }
 
 @keyframes pulse-dot {

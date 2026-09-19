@@ -24,6 +24,7 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const selectedClinic = clinics.data?.find((clinic) => clinic.id === form.clinic_id);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -40,7 +41,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <Card>
+    <div>
+      <div className="mb-6">
+        <h2 className="text-3xl font-bold tracking-[-0.035em] text-ink">Shifokor hisobini yaratish</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-2">Maʼlumotlaringiz bemorlar bilan xavfsiz ishlash uchun kerak.</p>
+      </div>
+      <Card className="shadow-none">
       <form onSubmit={submit} className="space-y-4">
         <Field label="F.I.Sh." required value={form.full_name} onChange={(e) => set("full_name")(e.target.value)} />
         <Field
@@ -58,17 +64,22 @@ export default function RegisterPage() {
             required
             value={form.clinic_id}
             onChange={(e) => set("clinic_id")(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink"
+            className="min-h-11 w-full rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
           >
             <option value="" disabled>
               {clinics.isLoading ? "Yuklanmoqda…" : "Klinikani tanlang"}
             </option>
             {clinics.data?.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} — {c.district ?? c.region}
+                {c.name} — {[c.region, c.district].filter(Boolean).join(", ")}
               </option>
             ))}
           </select>
+          {selectedClinic && (
+            <span className="mt-1.5 block text-xs leading-relaxed text-ink-muted">
+              {[selectedClinic.region, selectedClinic.district, selectedClinic.address].filter(Boolean).join(", ")}
+            </span>
+          )}
           {clinics.isError && <span className="mt-1 block text-xs text-zone-red">Klinikalar roʻyxati yuklanmadi</span>}
         </label>
         <Field label="Elektron pochta" type="email" required value={form.email} onChange={(e) => set("email")(e.target.value)} />
@@ -96,6 +107,13 @@ export default function RegisterPage() {
           </Link>
         </p>
       </form>
-    </Card>
+      </Card>
+      <p className="mt-6 text-center text-sm text-ink-2">
+        Siz bemormisiz?{" "}
+        <Link href="/m/login" className="font-semibold text-accent hover:underline">
+          Bemor portaliga oʻtish
+        </Link>
+      </p>
+    </div>
   );
 }

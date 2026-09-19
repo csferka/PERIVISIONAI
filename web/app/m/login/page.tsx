@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { BigButton, FormError, MField, Screen } from "@/components/mother/ui";
+import { BigButton, FormError, MField, PatientPortalHeader, Screen } from "@/components/mother/ui";
 import { errorMessage, motherApi } from "@/lib/api";
 import { saveTokens } from "@/lib/auth";
 import type { TokenPair } from "@/lib/types";
@@ -31,7 +31,10 @@ export default function MotherLogin() {
   }
 
   return (
-    <Screen title="Xush kelibsiz" subtitle="Homiladorlik davrida shifokoringiz doim yoningizda.">
+    <Screen>
+      <PatientPortalHeader />
+      <h1 className="text-3xl font-bold tracking-[-0.035em] text-ink">Bemor sifatida kirish</h1>
+      <p className="mt-2 mb-7 text-sm leading-relaxed text-ink-2">Homiladorlik davrida shifokoringiz bilan aloqada boʻling.</p>
       <form onSubmit={submit} className="space-y-4">
         <MField label="Elektron pochta" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <MField label="Parol" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -44,6 +47,12 @@ export default function MotherLogin() {
         Birinchi marta?{" "}
         <Link href="/m/register" className="font-semibold text-accent">
           Roʻyxatdan oʻtish
+        </Link>
+      </p>
+      <p className="mt-3 text-center text-sm text-ink-2">
+        Siz shifokormisiz?{" "}
+        <Link href="/login" className="font-semibold text-accent">
+          Shifokor portaliga oʻtish
         </Link>
       </p>
     </Screen>

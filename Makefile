@@ -26,8 +26,10 @@ api-dev:
 	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8080
 
 # Background jobs (LLM explanation, push, 30-min Red reminder) on the host.
+# The env var stops macOS from killing rq's forked job process (objc fork-safety crash);
+# it is ignored on Linux.
 worker-dev:
-	cd backend && .venv/bin/rq worker --with-scheduler --url redis://localhost:6380/0 perinatal
+	cd backend && OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES .venv/bin/rq worker --with-scheduler --url redis://localhost:6380/0 perinatal
 
 test:
 	cd backend && .venv/bin/pytest

@@ -75,14 +75,17 @@ def explain(ctx: ExplanationContext, client: openai.OpenAI | None = None) -> str
     ExplanationUnavailable (not retryable)."""
     settings = get_settings()
     client = client or openai.OpenAI(api_key=settings.openai_api_key, max_retries=2)
+    request_options: dict[str, Any] = {}
+    if settings.llm_effort:
+        request_options["reasoning_effort"] = settings.llm_effort
     response = client.chat.completions.create(
         model=settings.llm_model,
         max_completion_tokens=4000,  # reasoning tokens + a short answer
-        reasoning_effort=settings.llm_effort,
         messages=[
             {"role": "developer", "content": SYSTEM_PROMPT},
             {"role": "user", "content": build_user_message(ctx)},
         ],
+        **request_options,
     )
     message = response.choices[0].message
     if message.refusal:

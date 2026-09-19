@@ -31,7 +31,12 @@ export default function LoginPage() {
   }
 
   return (
-    <Card>
+    <div>
+      <div className="mb-6">
+        <h2 className="text-3xl font-bold tracking-[-0.035em] text-ink">Shifokor sifatida kirish</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-2">Klinik ish maydoningizga xavfsiz kiring.</p>
+      </div>
+      <Card className="shadow-none">
       <form onSubmit={submit} className="space-y-4">
         <Field
           label="Elektron pochta"
@@ -64,6 +69,13 @@ export default function LoginPage() {
           </Link>
         </p>
       </form>
-    </Card>
+      </Card>
+      <p className="mt-6 text-center text-sm text-ink-2">
+        Siz bemormisiz?{" "}
+        <Link href="/m/login" className="font-semibold text-accent hover:underline">
+          Bemor portaliga oʻtish
+        </Link>
+      </p>
+    </div>
   );
 }

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Start test infrastructure
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres redis minio
+
+      - name: Install backend dependencies
+        run: python -m pip install -e './backend[dev]'
+
+      - name: Lint and format check
+        run: |
+          ruff check backend/app backend/tests
+          ruff format --check backend/app backend/tests
+
+      - name: Run backend tests
+        run: pytest backend/tests
+
+      - name: Stop test infrastructure
+        if: always()
+        run: docker compose down -v
+
+  web:
+    name: Web checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        run: npm run build -- --webpack
