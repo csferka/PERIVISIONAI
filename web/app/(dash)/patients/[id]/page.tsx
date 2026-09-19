@@ -115,7 +115,7 @@ export default function PatientPage() {
           <div className="space-y-5 lg:col-span-2">
             <LatestCheckup checkup={p.latest_checkup} />
             <ProfilePanel patient={p} />
-            <DocumentStrip documents={p.documents} />
+            <DocumentStrip patientId={id} documents={p.documents} />
             <ActionBox
               patientId={id}
               onNewCheckup={() => setCheckupOpen(true)}

@@ -4,7 +4,7 @@ every query below is additionally scoped by the doctor id from the token (rule 2
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.deps import CurrentDoctor, DbSession, require_doctor
 from app.core.envelope import Envelope
@@ -25,7 +25,7 @@ from app.schemas.doctor import (
     TimelineEntry,
     ZonePoint,
 )
-from app.services import care, doctor_views
+from app.services import care, doctor_views, documents
 from app.services import checkup as checkup_service
 from app.services import invite as invite_service
 
@@ -167,3 +167,14 @@ def propose_appointment(
 ) -> Envelope[AppointmentOut]:
     """Design D8 / flow D."""
     return Envelope(data=care.propose_appointment(session, doctor, patient_id, body))
+
+
+@router.get("/patients/{patient_id}/documents/{document_id}/file", response_class=Response)
+def document_file(
+    patient_id: uuid.UUID, document_id: uuid.UUID, doctor: CurrentDoctor, session: DbSession
+) -> Response:
+    """The original image, for the doctor to read (handwritten pages are never OCR'd)."""
+    data, content_type = documents.file_for_doctor(session, doctor, patient_id, document_id)
+    return Response(
+        data, media_type=content_type, headers={"Cache-Control": "private, max-age=300"}
+    )

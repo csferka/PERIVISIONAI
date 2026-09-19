@@ -5,6 +5,7 @@ reports symptoms, a deterministic rules engine assigns Green / Yellow / Red, and
 her gynecologist within seconds. The LLM only explains fired rules; it never chooses a zone.
 
 The system-design PDF is the source of truth for scope and behaviour.
+Stage demo steps and fallbacks: [docs/DEMO_RUNBOOK.md](docs/DEMO_RUNBOOK.md).
 
 ## Layout
 

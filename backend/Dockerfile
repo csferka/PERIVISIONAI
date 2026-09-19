@@ -9,6 +9,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Tesseract for printed-document OCR (runs locally; lab slips never leave the server).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        tesseract-ocr tesseract-ocr-rus tesseract-ocr-uzb fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 # Dependencies only (cached layer): install against a stub package, then uninstall the stub
 # so site-packages holds no empty `app` package that would shadow the real source.
 COPY pyproject.toml ./

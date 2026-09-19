@@ -22,6 +22,10 @@ dependencies = [
   "pyyaml>=6,<7",
   "anthropic>=1,<2",
   "rq>=2,<3",
+  "minio>=7.2,<8",
+  "python-multipart>=0.0.9",
+  "pillow>=10",
+  "pytesseract>=0.3.10",
 ]
 
 [project.optional-dependencies]

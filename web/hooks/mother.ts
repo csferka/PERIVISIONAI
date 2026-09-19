@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { motherApi } from "@/lib/api";
 import type {
+  DocType,
   HealthOption,
+  MotherDocument,
   InboxItem,
   MotherAppointment,
   PatientMe,
@@ -17,6 +19,7 @@ import type {
 const keys = {
   me: ["m", "me"] as const,
   inbox: ["m", "inbox"] as const,
+  documents: ["m", "documents"] as const,
   pregnancy: ["m", "pregnancy"] as const,
   symptoms: ["m", "symptoms"] as const,
   healthOptions: ["m", "health-options"] as const,
@@ -103,6 +106,29 @@ export function useAnswerAppointment() {
     mutationFn: async ({ id, confirm }: { id: string; confirm: boolean }) =>
       (await motherApi.post<MotherAppointment>(`/appointments/${id}/${confirm ? "confirm" : "decline"}`)).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.inbox }),
+  });
+}
+
+/** Polls every 3 s while OCR is still working on something, otherwise stays quiet. */
+export function useDocuments() {
+  return useQuery({
+    queryKey: keys.documents,
+    queryFn: async () => (await motherApi.get<MotherDocument[]>("/documents")).data,
+    refetchInterval: (q) =>
+      q.state.data?.some((d) => d.ocr_status === "pending" || d.ocr_status === "processing") ? 3_000 : false,
+  });
+}
+
+export function useUploadDocument() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ file, docType }: { file: Blob; docType: DocType }) => {
+      const form = new FormData();
+      form.append("file", file, "document.jpg");
+      form.append("doc_type", docType);
+      return (await motherApi.upload<MotherDocument>("/documents", form)).data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.documents }),
   });
 }
 

@@ -1,4 +1,6 @@
 import { Card, Chip } from "@/components/ui";
+import { AuthImage } from "@/components/ui/AuthImage";
+import { api } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { CheckupView, PatientDetail } from "@/lib/types";
 
@@ -71,19 +73,62 @@ export function LatestCheckup({ checkup }: { checkup: CheckupView | null }) {
   );
 }
 
-export function DocumentStrip({ documents }: { documents: PatientDetail["documents"] }) {
+const DOC_TYPE: Record<string, string> = { booklet: "Daftarcha", lab: "Tahlil", utt: "UTT" };
+const VALUE_LABEL: Record<string, string> = {
+  hemoglobin: "Gemoglobin",
+  blood_glucose: "Qand",
+  urine_protein: "Siydikda oqsil",
+};
+
+function docNote(d: PatientDetail["documents"][number]): string {
+  switch (d.ocr_status) {
+    case "skipped_handwritten":
+      return "Qoʻlyozma — faqat rasm, raqamlar oʻqilmagan";
+    case "done":
+      return "Bosma — OCR qiymatlari (tekshirilmagan)";
+    case "failed":
+      return "OCR bajarilmadi — rasmni koʻring";
+    default:
+      return "Oʻqilmoqda…";
+  }
+}
+
+/** Design D5 documents strip. OCR values are shown as unverified reference only; they
+ *  never change the zone, and handwriting is never read. */
+export function DocumentStrip({ patientId, documents }: { patientId: string; documents: PatientDetail["documents"] }) {
+  const open = (url: string) => window.open(url, "_blank", "noopener");
   return (
     <Card title="Hujjatlar">
       {documents.length === 0 ? (
         <p className="text-sm text-ink-muted">Bemor hali hujjat yuklamagan</p>
       ) : (
-        <ul className="space-y-1.5 text-sm">
+        <ul className="space-y-3">
           {documents.map((d) => (
-            <li key={d.id} className="flex justify-between gap-3">
-              <span className="text-ink">{d.doc_type}</span>
-              <span className="text-ink-muted">
-                {d.is_handwritten ? "qoʻlyozma" : d.ocr_status} · {formatDate(d.uploaded_at)}
-              </span>
+            <li key={d.id} className="flex gap-3">
+              <AuthImage
+                load={() => api.blob(`/doctor/patients/${patientId}/documents/${d.id}/file`)}
+                alt={DOC_TYPE[d.doc_type] ?? d.doc_type}
+                className="h-20 w-16 shrink-0 rounded-md border border-border"
+                onOpen={open}
+              />
+              <div className="min-w-0 text-sm">
+                <p className="font-medium text-ink">
+                  {DOC_TYPE[d.doc_type] ?? d.doc_type} · <span className="font-normal text-ink-muted">{formatDate(d.uploaded_at)}</span>
+                </p>
+                <p className="text-xs text-ink-muted">{docNote(d)}</p>
+                {d.ocr_status === "done" && d.extracted_values && (
+                  <ul className="mt-1 text-xs text-ink-2">
+                    {Object.entries(d.extracted_values).map(([k, v]) => {
+                      const val = v as { value: number; unit: string };
+                      return (
+                        <li key={k}>
+                          {VALUE_LABEL[k] ?? k}: {val.value} {val.unit}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             </li>
           ))}
         </ul>

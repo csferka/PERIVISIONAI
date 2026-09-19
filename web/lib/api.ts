@@ -56,14 +56,25 @@ function createClient(audience: Audience) {
 
   async function send(method: Method, path: string, body?: unknown): Promise<Response> {
     const token = getAccessToken(audience);
+    const isForm = body instanceof FormData; // multipart: the browser sets the boundary
     return fetch(`${API_URL}${path}`, {
       method,
       headers: {
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
+  }
+
+  /** An authenticated binary (e.g. a document image) — <img> cannot send the token itself. */
+  async function blob(path: string): Promise<Blob> {
+    let res = await send("GET", path);
+    if (res.status === 401 && getRefreshToken(audience) && (await refreshTokens())) {
+      res = await send("GET", path);
+    }
+    if (!res.ok) throw new ApiError(res.status, "http_error", res.statusText);
+    return res.blob();
   }
 
   async function request<T>(method: Method, path: string, body?: unknown): Promise<ApiResult<T>> {
@@ -106,6 +117,8 @@ function createClient(audience: Audience) {
     get: <T>(path: string) => request<T>("GET", path),
     post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
     put: <T>(path: string, body: unknown) => request<T>("PUT", path, body),
+    upload: <T>(path: string, form: FormData) => request<T>("POST", path, form),
+    blob,
   };
 }
 

@@ -2,11 +2,17 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.models.enums import AppointmentStatus, HealthConditionKind, NotificationKind
+from app.models.enums import (
+    AppointmentStatus,
+    DocumentType,
+    HealthConditionKind,
+    NotificationKind,
+    OcrStatus,
+)
 from app.schemas.auth import Name, Phone
 from app.schemas.directory import ClinicOut, DoctorPublicOut
 
@@ -119,3 +125,14 @@ class NotificationOut(BaseModel):
     read_at: datetime | None
     # Present on appointment proposals, so the card can offer Tasdiqlash / Rad etish.
     appointment: MotherAppointmentOut | None
+
+
+class MotherDocumentOut(BaseModel):
+    """What the mother sees about her upload. Values appear only for printed pages."""
+
+    id: uuid.UUID
+    doc_type: DocumentType
+    uploaded_at: datetime
+    is_handwritten: bool | None
+    ocr_status: OcrStatus
+    extracted_values: dict[str, Any] | None

@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 # job name -> dotted path of the worker function
 JOBS = {
     "llm_explain": "app.workers.tasks.llm_explain",
+    "ocr_document": "app.workers.tasks.ocr_document",
     "push_doctor": "app.workers.tasks.push_doctor",
     "push_mother_advice": "app.workers.tasks.push_mother_advice",
     "push_mother_notification": "app.workers.tasks.push_mother_notification",

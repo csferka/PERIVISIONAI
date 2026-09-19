@@ -1,13 +1,15 @@
 """Mother's inbox and appointments (design M6, M7, flow D). Identity from the token only."""
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 
 from app.core.deps import CurrentPatient, DbSession, require_patient
 from app.core.envelope import Envelope
-from app.schemas.patient import MotherAppointmentOut, NotificationOut
-from app.services import care
+from app.models.enums import DocumentType
+from app.schemas.patient import MotherAppointmentOut, MotherDocumentOut, NotificationOut
+from app.services import care, documents
 
 router = APIRouter(dependencies=[Depends(require_patient)])
 
@@ -48,3 +50,31 @@ def decline_appointment(
     appointment_id: uuid.UUID, patient: CurrentPatient, session: DbSession
 ) -> Envelope[MotherAppointmentOut]:
     return Envelope(data=care.answer_appointment(session, patient, appointment_id, confirm=False))
+
+
+@router.post(
+    "/documents", status_code=status.HTTP_201_CREATED, response_model=Envelope[MotherDocumentOut]
+)
+async def upload_document(
+    patient: CurrentPatient,
+    session: DbSession,
+    file: Annotated[UploadFile, File()],
+    doc_type: Annotated[DocumentType, Form()],
+) -> Envelope[MotherDocumentOut]:
+    """Design M8: photo of a booklet page, lab slip or UTT. OCR runs in the worker."""
+    return Envelope(data=await documents.upload(session, patient, file, doc_type))
+
+
+@router.get("/documents", response_model=Envelope[list[MotherDocumentOut]])
+def list_documents(
+    patient: CurrentPatient, session: DbSession
+) -> Envelope[list[MotherDocumentOut]]:
+    return Envelope(data=documents.list_for_patient(session, patient))
+
+
+@router.get("/documents/{document_id}/file", response_class=Response)
+def document_file(document_id: uuid.UUID, patient: CurrentPatient, session: DbSession) -> Response:
+    data, content_type = documents.file_for_patient(session, patient, document_id)
+    return Response(
+        data, media_type=content_type, headers={"Cache-Control": "private, max-age=300"}
+    )

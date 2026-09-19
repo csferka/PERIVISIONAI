@@ -333,3 +333,21 @@ export interface InboxItem {
   read_at: string | null;
   appointment: MotherAppointment | null;
 }
+
+export type DocType = "booklet" | "lab" | "utt";
+export type OcrStatus = "pending" | "processing" | "done" | "skipped_handwritten" | "failed";
+
+export interface ExtractedValue {
+  value: number;
+  unit: string;
+  source_line: string;
+}
+
+export interface MotherDocument {
+  id: string;
+  doc_type: DocType;
+  uploaded_at: string;
+  is_handwritten: boolean | null;
+  ocr_status: OcrStatus;
+  extracted_values: Record<string, ExtractedValue> | null;
+}

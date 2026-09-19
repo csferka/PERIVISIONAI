@@ -18,6 +18,7 @@ from app.db.session import SessionLocal
 from app.engine.scoring import age_on
 from app.models import (
     Alert,
+    Document,
     HealthCondition,
     Notification,
     Patient,
@@ -26,8 +27,16 @@ from app.models import (
     Symptom,
     ZoneEvent,
 )
-from app.models.enums import AlertKind, AlertStatus, NotificationKind, UserType, ZoneSource
-from app.services import llm, patient_messages, push
+from app.models.enums import (
+    AlertKind,
+    AlertStatus,
+    DocumentType,
+    NotificationKind,
+    OcrStatus,
+    UserType,
+    ZoneSource,
+)
+from app.services import llm, ocr, patient_messages, push, storage
 
 # The rq CLI only configures its own logger; without this the jobs' own log lines
 # (e.g. "llm_explain_skipped_no_api_key", "push_skipped_not_configured") vanish.
@@ -169,3 +178,44 @@ def push_mother_notification(notification_id: str, session: Session | None = Non
         if note is None:
             return False
         return push.send(UserType.PATIENT, note.patient_id, note.title_uz, note.body_uz)
+
+
+# --------------------------------------------------------------------------- OCR
+
+
+def ocr_document(document_id: str, session: Session | None = None, reader=None) -> str | None:
+    """Design §13 sequence C. Printed → extract known values; handwritten → store only.
+
+    Extracted values are reference data for the doctor and never move a zone.
+    """
+    reader = reader or ocr.read_image
+    with _session(session) as s:
+        document = s.get(Document, uuid.UUID(document_id))
+        if document is None or document.ocr_status is not OcrStatus.PENDING:
+            return document.ocr_status.value if document else None
+        if document.doc_type is DocumentType.BOOKLET:
+            # Booklet pages are handwritten by the doctor: stored as an image, never read.
+            document.is_handwritten, document.ocr_status = True, OcrStatus.SKIPPED_HANDWRITTEN
+            s.commit()
+            return document.ocr_status.value
+        document.ocr_status = OcrStatus.PROCESSING
+        s.commit()
+        try:
+            words, text = reader(storage.get(document.file_url))
+        except Exception:
+            logger.exception("ocr_failed", extra={"document_id": document_id})
+            document.ocr_status = OcrStatus.FAILED
+            s.commit()
+            return document.ocr_status.value
+        if ocr.looks_printed(words):
+            document.is_handwritten = False
+            document.extracted_values = ocr.parse_values(text)
+            document.ocr_status = OcrStatus.DONE
+        else:
+            document.is_handwritten = True
+            document.ocr_status = OcrStatus.SKIPPED_HANDWRITTEN
+        s.commit()
+        logger.info(
+            "ocr_finished", extra={"document_id": document_id, "status": document.ocr_status.value}
+        )
+        return document.ocr_status.value
