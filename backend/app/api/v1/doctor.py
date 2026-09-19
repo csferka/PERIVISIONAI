@@ -12,7 +12,11 @@ from app.engine import Zone
 from app.models.enums import AlertStatus
 from app.schemas.directory import InviteCodeOut
 from app.schemas.doctor import (
+    ActionIn,
+    ActionOut,
     AlertOut,
+    AppointmentIn,
+    AppointmentOut,
     CheckupIn,
     CheckupResult,
     PatientDetail,
@@ -21,8 +25,8 @@ from app.schemas.doctor import (
     TimelineEntry,
     ZonePoint,
 )
+from app.services import care, doctor_views
 from app.services import checkup as checkup_service
-from app.services import doctor_views
 from app.services import invite as invite_service
 
 router = APIRouter(dependencies=[Depends(require_doctor)])
@@ -70,6 +74,18 @@ def mark_alert_handled(
     alert_id: uuid.UUID, doctor: CurrentDoctor, session: DbSession
 ) -> Envelope[AlertOut]:
     return Envelope(data=doctor_views.mark_alert(session, doctor, alert_id, handled=True))
+
+
+@router.post(
+    "/alerts/{alert_id}/actions",
+    status_code=status.HTTP_201_CREATED,
+    response_model=Envelope[ActionOut],
+)
+def act_on_alert(
+    alert_id: uuid.UUID, body: ActionIn, doctor: CurrentDoctor, session: DbSession
+) -> Envelope[ActionOut]:
+    """Design D7: come_in / repeat_test / rest, answering this alert."""
+    return Envelope(data=care.action_for_alert(session, doctor, alert_id, body))
 
 
 # --------------------------------------------------------------------------- patients
@@ -127,3 +143,27 @@ def record_checkup(
     patient_id: uuid.UUID, body: CheckupIn, doctor: CurrentDoctor, session: DbSession
 ) -> Envelope[CheckupResult]:
     return Envelope(data=checkup_service.record(session, doctor, patient_id, body))
+
+
+@router.post(
+    "/patients/{patient_id}/actions",
+    status_code=status.HTTP_201_CREATED,
+    response_model=Envelope[ActionOut],
+)
+def act_on_patient(
+    patient_id: uuid.UUID, body: ActionIn, doctor: CurrentDoctor, session: DbSession
+) -> Envelope[ActionOut]:
+    """ "Chora yuborish" from the patient page; answers her newest open alert if any."""
+    return Envelope(data=care.action_for_patient(session, doctor, patient_id, body))
+
+
+@router.post(
+    "/patients/{patient_id}/appointments",
+    status_code=status.HTTP_201_CREATED,
+    response_model=Envelope[AppointmentOut],
+)
+def propose_appointment(
+    patient_id: uuid.UUID, body: AppointmentIn, doctor: CurrentDoctor, session: DbSession
+) -> Envelope[AppointmentOut]:
+    """Design D8 / flow D."""
+    return Envelope(data=care.propose_appointment(session, doctor, patient_id, body))

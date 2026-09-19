@@ -22,6 +22,7 @@ JOBS = {
     "llm_explain": "app.workers.tasks.llm_explain",
     "push_doctor": "app.workers.tasks.push_doctor",
     "push_mother_advice": "app.workers.tasks.push_mother_advice",
+    "push_mother_notification": "app.workers.tasks.push_mother_notification",
     "red_alert_reminder": "app.workers.tasks.red_alert_reminder",
 }
 DELAYED = {"red_alert_reminder"}  # runs after settings.red_reminder_minutes

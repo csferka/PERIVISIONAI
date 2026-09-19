@@ -6,7 +6,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import type {
+  ActionType,
+  ActionView,
   Alert,
+  AppointmentView,
   AlertsMeta,
   AlertStatus,
   CheckupInput,
@@ -153,5 +156,33 @@ export function useClinics() {
     queryKey: keys.clinics,
     queryFn: async () => (await api.get<Clinic[]>("/clinics")).data,
     staleTime: Infinity,
+  });
+}
+
+function useInvalidatePatient(patientId: string) {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: ["patient", patientId] });
+    qc.invalidateQueries({ queryKey: ["patients"] });
+    qc.invalidateQueries({ queryKey: ["alerts"] });
+  };
+}
+
+export function useSendAction(patientId: string) {
+  const invalidate = useInvalidatePatient(patientId);
+  return useMutation({
+    mutationFn: async (body: { action_type: ActionType; message_uz: string }) =>
+      (await api.post<ActionView>(`/doctor/patients/${patientId}/actions`, body)).data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useProposeAppointment(patientId: string) {
+  const invalidate = useInvalidatePatient(patientId);
+  return useMutation({
+    mutationFn: async (scheduledFor: string) =>
+      (await api.post<AppointmentView>(`/doctor/patients/${patientId}/appointments`, { scheduled_for: scheduledFor }))
+        .data,
+    onSuccess: invalidate,
   });
 }

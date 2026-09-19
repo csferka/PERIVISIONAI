@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Button, Chip } from "@/components/ui";
 import { ZoneBadge } from "@/components/patients/ZoneBadge";
-import { timeAgo } from "@/lib/format";
+import { formatDateTime, timeAgo } from "@/lib/format";
 import type { Alert } from "@/lib/types";
 import { describeRule, ZONE_COLOR } from "@/lib/zones";
 
@@ -52,7 +52,12 @@ export function AlertRow({
             {alert.status === "seen" && <span className="text-xs text-ink-muted">· koʻrilgan</span>}
           </div>
 
-          {specialTitle && <p className="mt-1.5 text-sm font-medium text-ink">{specialTitle}</p>}
+          {specialTitle && (
+            <p className="mt-1.5 text-sm font-medium text-ink">
+              {specialTitle}
+              {alert.appointment_at && <span className="font-normal text-ink-2"> · {formatDateTime(alert.appointment_at)}</span>}
+            </p>
+          )}
 
           {alert.symptoms.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">

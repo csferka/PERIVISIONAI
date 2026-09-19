@@ -61,6 +61,7 @@ export interface Alert {
   symptoms: string[];
   rules: FiredRule[];
   explanation_uz: string | null;
+  appointment_at: string | null;
 }
 
 export interface AlertsMeta {
@@ -138,6 +139,27 @@ export interface PatientDetail {
     ocr_status: string;
     extracted_values: Record<string, unknown> | null;
   }[];
+  appointments: AppointmentView[];
+  recent_actions: ActionView[];
+}
+
+export type ActionType = "come_in" | "repeat_test" | "rest";
+export type AppointmentStatus = "proposed" | "confirmed" | "declined" | "done";
+
+export interface ActionView {
+  id: string;
+  action_type: ActionType;
+  message_uz: string;
+  alert_id: string | null;
+  created_at: string;
+}
+
+export interface AppointmentView {
+  id: string;
+  scheduled_for: string;
+  status: AppointmentStatus;
+  proposed_at: string;
+  responded_at: string | null;
 }
 
 export interface TimelineEntry {
@@ -292,4 +314,22 @@ export interface Projection {
   series: SeriesProjection[];
   headline: Crossing | null;
   headline_metric: string | null;
+}
+
+export interface MotherAppointment {
+  id: string;
+  scheduled_for: string;
+  status: AppointmentStatus;
+  doctor_name: string;
+  clinic_name: string;
+}
+
+export interface InboxItem {
+  id: string;
+  kind: "advice" | "doctor_action" | "appointment_proposal";
+  title_uz: string;
+  body_uz: string;
+  created_at: string;
+  read_at: string | null;
+  appointment: MotherAppointment | null;
 }

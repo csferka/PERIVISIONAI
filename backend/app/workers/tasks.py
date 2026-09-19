@@ -160,3 +160,12 @@ def push_mother_advice(zone_event_id: str, session: Session | None = None) -> bo
             patient_messages.CHECKUP_ADVICE,
         )
         return True
+
+
+def push_mother_notification(notification_id: str, session: Session | None = None) -> bool:
+    """Push an inbox message (doctor's action, appointment proposal) to her phone."""
+    with _session(session) as s:
+        note = s.get(Notification, uuid.UUID(notification_id))
+        if note is None:
+            return False
+        return push.send(UserType.PATIENT, note.patient_id, note.title_uz, note.body_uz)

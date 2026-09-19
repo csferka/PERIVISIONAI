@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Screen } from "@/components/mother/ui";
 import { ErrorState, Loading } from "@/components/ui";
-import { useMotherMe, usePregnancy } from "@/hooks/mother";
+import { useInbox, useMotherMe, usePregnancy } from "@/hooks/mother";
 import { useNow } from "@/hooks/useNow";
 import { formatDate } from "@/lib/format";
 
@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/format";
 export default function Home() {
   const me = useMotherMe();
   const pregnancy = usePregnancy();
+  const inbox = useInbox();
   const now = useNow(60_000);
 
   if (pregnancy.isPending) return <Loading />;
@@ -23,7 +24,20 @@ export default function Home() {
 
   return (
     <Screen>
-      <p className="text-base text-ink-2">Assalomu alaykum{firstName ? `, ${firstName}` : ""}!</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-base text-ink-2">Assalomu alaykum{firstName ? `, ${firstName}` : ""}!</p>
+        <Link
+          href="/m/xabarlar"
+          className="relative -mt-1 flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-ink"
+        >
+          Xabarlar
+          {(inbox.data?.unread ?? 0) > 0 && (
+            <span className="min-w-6 rounded-full bg-accent px-1.5 text-center text-xs font-semibold text-white">
+              {inbox.data?.unread}
+            </span>
+          )}
+        </Link>
+      </div>
       <h1 className="mt-1 text-3xl font-semibold text-ink">
         {p.week}-hafta, {p.day}-kun
       </h1>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { ActionBox } from "@/components/actions/ActionForms";
 import { CheckupModal } from "@/components/checkup/CheckupModal";
 import { DocumentStrip, LatestCheckup, ProfilePanel } from "@/components/patients/ProfilePanel";
 import { ProjectionPanel } from "@/components/patients/ProjectionChart";
@@ -115,17 +116,12 @@ export default function PatientPage() {
             <LatestCheckup checkup={p.latest_checkup} />
             <ProfilePanel patient={p} />
             <DocumentStrip documents={p.documents} />
-            <Card title="Harakatlar">
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => setCheckupOpen(true)}>Yangi koʻrik</Button>
-                <Button variant="secondary" disabled title="Keyingi bosqichda">
-                  Chora yuborish
-                </Button>
-                <Button variant="secondary" disabled title="Keyingi bosqichda">
-                  Qabulga yozish
-                </Button>
-              </div>
-            </Card>
+            <ActionBox
+              patientId={id}
+              onNewCheckup={() => setCheckupOpen(true)}
+              appointments={p.appointments}
+              actions={p.recent_actions}
+            />
           </div>
         </div>
       )}

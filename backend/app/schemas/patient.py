@@ -1,12 +1,12 @@
 """Mother-facing shapes. None of these carries a zone, score or rule (design §3, §9)."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.models.enums import HealthConditionKind
+from app.models.enums import AppointmentStatus, HealthConditionKind, NotificationKind
 from app.schemas.auth import Name, Phone
 from app.schemas.directory import ClinicOut, DoctorPublicOut
 
@@ -100,3 +100,22 @@ class SymptomReportOut(BaseModel):
     message_uz: str
     instructions_uz: list[str]
     doctor: DoctorPublicOut | None  # present when urgent: tap-to-call on the emergency screen
+
+
+class MotherAppointmentOut(BaseModel):
+    id: uuid.UUID
+    scheduled_for: datetime
+    status: AppointmentStatus
+    doctor_name: str
+    clinic_name: str
+
+
+class NotificationOut(BaseModel):
+    id: uuid.UUID
+    kind: NotificationKind
+    title_uz: str
+    body_uz: str
+    created_at: datetime
+    read_at: datetime | None
+    # Present on appointment proposals, so the card can offer Tasdiqlash / Rad etish.
+    appointment: MotherAppointmentOut | None

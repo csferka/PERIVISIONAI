@@ -62,3 +62,33 @@ CHECKUP_ADVICE = (
     "Koʻrik natijalariga koʻra shifokoringiz sizni diqqat bilan kuzatadi. Uning "
     "tavsiyalariga amal qiling va oʻzingizni yomon his qilsangiz, darhol xabar bering."
 )
+
+# ---------------------------------------------------------------- doctor → mother messages
+
+ACTION_TITLES = {
+    "come_in": "Klinikaga keling",
+    "repeat_test": "Tahlilni qayta topshiring",
+    "rest": "Dam oling va kuzating",
+}
+
+# Default texts the doctor can edit before sending (design D7).
+ACTION_DEFAULTS = {
+    "come_in": "Iltimos, bugun klinikaga keling — sizni koʻrishim kerak.",
+    "repeat_test": "Iltimos, tahlilni qayta topshiring va natijasini menga yuboring.",
+    "rest": "Dam oling va holatingizni kuzatib boring. Belgilar kuchaysa, darhol xabar bering.",
+}
+
+APPOINTMENT_TITLE = "Qabulga taklif"
+
+_MONTHS = (
+    "yanvar", "fevral", "mart", "aprel", "may", "iyun",
+    "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
+)  # fmt: skip
+
+
+def appointment_body(when_local) -> str:
+    """`when_local` is an aware datetime already in clinic time."""
+    return (
+        f"Shifokoringiz sizni {when_local.day}-{_MONTHS[when_local.month - 1]} kuni soat "
+        f"{when_local:%H:%M} da qabulga taklif qildi. Iltimos, tasdiqlang yoki rad eting."
+    )

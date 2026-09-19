@@ -77,6 +77,8 @@ function createClient(audience: Audience) {
       throw new ApiError(0, "network_error", "Server bilan aloqa yoʻq. Internetni tekshiring.");
     }
 
+    if (res.status === 204) return { data: null as T, meta: {} }; // success, no body by design
+
     let envelope: Envelope<T> | null = null;
     try {
       envelope = (await res.json()) as Envelope<T>;

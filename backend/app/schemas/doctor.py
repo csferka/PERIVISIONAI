@@ -11,6 +11,8 @@ from app.engine import Zone
 from app.models.enums import (
     AlertKind,
     AlertStatus,
+    AppointmentStatus,
+    DoctorActionType,
     FetalPosition,
     HealthConditionKind,
     UrineProtein,
@@ -37,6 +39,7 @@ class AlertOut(BaseModel):
     symptoms: list[str]  # Uzbek labels, rendered as chips
     rules: list[dict[str, Any]]
     explanation_uz: str | None
+    appointment_at: datetime | None = None  # for appointment_declined alerts
 
 
 class PatientRow(BaseModel):
@@ -96,6 +99,35 @@ class DocumentView(BaseModel):
     extracted_values: dict[str, Any] | None
 
 
+class ActionIn(BaseModel):
+    """Design D7. `message_uz` defaults to the template for the chosen type."""
+
+    action_type: DoctorActionType
+    message_uz: str | None = Field(default=None, min_length=1, max_length=1000)
+
+
+class ActionOut(BaseModel):
+    id: uuid.UUID
+    action_type: DoctorActionType
+    message_uz: str
+    alert_id: uuid.UUID | None
+    created_at: datetime
+
+
+class AppointmentIn(BaseModel):
+    """Design D8. Must carry a timezone offset (the dashboard sends ISO 8601 with offset)."""
+
+    scheduled_for: datetime
+
+
+class AppointmentOut(BaseModel):
+    id: uuid.UUID
+    scheduled_for: datetime
+    status: AppointmentStatus
+    proposed_at: datetime
+    responded_at: datetime | None
+
+
 class PatientDetail(BaseModel):
     id: uuid.UUID
     full_name: str | None
@@ -115,6 +147,8 @@ class PatientDetail(BaseModel):
     next_appointment_at: datetime | None
     open_alerts: int
     documents: list[DocumentView]
+    appointments: list[AppointmentOut]
+    recent_actions: list[ActionOut]
 
 
 class TimelineEntry(BaseModel):

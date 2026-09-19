@@ -22,6 +22,7 @@ from app.models import (
     Checkup,
     Clinic,
     Doctor,
+    DoctorAction,
     Document,
     HealthCondition,
     Patient,
@@ -33,7 +34,9 @@ from app.models import (
 )
 from app.models.enums import AlertStatus, AppointmentStatus, PregnancyStatus, ZoneSource
 from app.schemas.doctor import (
+    ActionOut,
     AlertOut,
+    AppointmentOut,
     CheckupView,
     CrossingOut,
     DocumentView,
@@ -130,17 +133,18 @@ def _report_symptoms(
 
 def _load_alerts(session: Session, *where, limit: int) -> list[AlertOut]:
     rows = session.execute(
-        select(Alert, ZoneEvent, Pregnancy, Patient)
+        select(Alert, ZoneEvent, Pregnancy, Patient, Appointment.scheduled_for)
         .join(Pregnancy, Pregnancy.id == Alert.pregnancy_id)
         .join(Patient, Patient.id == Pregnancy.patient_id)
         .outerjoin(ZoneEvent, ZoneEvent.id == Alert.zone_event_id)
+        .outerjoin(Appointment, Appointment.id == Alert.appointment_id)
         .where(*where)
         .order_by(Alert.created_at.desc())
         .limit(limit)
     ).all()
     report_ids = [
         e.source_id
-        for _, e, _, _ in rows
+        for _, e, _, _, _ in rows
         if e is not None and e.source is ZoneSource.SYMPTOM_REPORT
     ]
     symptoms = _report_symptoms(session, report_ids)
@@ -159,8 +163,9 @@ def _load_alerts(session: Session, *where, limit: int) -> list[AlertOut]:
             symptoms=[label for _, label in symptoms.get(event.source_id, [])] if event else [],
             rules=event.triggered_rules if event else [],
             explanation_uz=event.explanation_uz if event else None,
+            appointment_at=appointment_at,
         )
-        for alert, event, pregnancy, patient in rows
+        for alert, event, pregnancy, patient, appointment_at in rows
     ]
 
 
@@ -300,7 +305,7 @@ def patient_detail(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> P
     )
 
     pregnancy_view = latest = next_appt = None
-    open_alerts, documents = 0, []
+    open_alerts, documents, appointments, actions = 0, [], [], []
     if pregnancy is not None:
         week, day = clock.gestational_age(pregnancy.lmp_date, today)
         pregnancy_view = PregnancyView(
@@ -347,6 +352,7 @@ def patient_detail(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> P
                 .order_by(Document.uploaded_at.desc())
             )
         ]
+        appointments, actions = patient_followups(session, pregnancy.id)
 
     return PatientDetail(
         id=patient.id,
@@ -375,6 +381,8 @@ def patient_detail(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> P
         next_appointment_at=next_appt,
         open_alerts=open_alerts,
         documents=documents,
+        appointments=appointments,
+        recent_actions=actions,
     )
 
 
@@ -477,3 +485,44 @@ def projection(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> Proje
         headline=CrossingOut(**vars(first_red[2])) if first_red else None,
         headline_metric=first_red[1] if first_red else None,
     )
+
+
+# --------------------------------------------------------------------------- follow-ups
+
+
+def action_out(a: DoctorAction) -> ActionOut:
+    return ActionOut(
+        id=a.id,
+        action_type=a.action_type,
+        message_uz=a.message_uz,
+        alert_id=a.alert_id,
+        created_at=a.created_at,
+    )
+
+
+def appointment_out(a: Appointment) -> AppointmentOut:
+    return AppointmentOut(
+        id=a.id,
+        scheduled_for=a.scheduled_for,
+        status=a.status,
+        proposed_at=a.proposed_at,
+        responded_at=a.responded_at,
+    )
+
+
+def patient_followups(
+    session: Session, pregnancy_id: uuid.UUID
+) -> tuple[list[AppointmentOut], list[ActionOut]]:
+    appointments = session.scalars(
+        select(Appointment)
+        .where(Appointment.pregnancy_id == pregnancy_id)
+        .order_by(Appointment.scheduled_for.desc())
+        .limit(5)
+    )
+    actions = session.scalars(
+        select(DoctorAction)
+        .where(DoctorAction.pregnancy_id == pregnancy_id)
+        .order_by(DoctorAction.created_at.desc())
+        .limit(5)
+    )
+    return [appointment_out(a) for a in appointments], [action_out(a) for a in actions]
