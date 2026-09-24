@@ -2,7 +2,16 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Index, Numeric, SmallInteger, String, UniqueConstraint
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,6 +50,8 @@ class SymptomReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # resulting_zone is null only when scoring failed: previous zone kept, doctor alerted.
     computed_score: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     resulting_zone: Mapped[Zone | None] = mapped_column(str_enum(Zone, "zone"))
+    # Patient-confirmed speech transcript/note. Rules use only selected symptom IDs.
+    patient_note: Mapped[str | None] = mapped_column(Text)
 
 
 class ReportSymptom(UUIDPrimaryKeyMixin, TimestampMixin, Base):

@@ -7,6 +7,7 @@ import io
 from functools import cache
 
 from minio import Minio
+from minio.error import S3Error
 
 from app.core.config import get_settings
 
@@ -38,3 +39,11 @@ def get(key: str) -> bytes:
     finally:
         response.close()
         response.release_conn()
+
+
+def find(key: str) -> bytes | None:
+    """The object, or None when it was never stored (used by the TTS cache)."""
+    try:
+        return get(key)
+    except S3Error:
+        return None

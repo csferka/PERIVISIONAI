@@ -43,8 +43,16 @@ class Settings(BaseSettings):
     # zones never depend on it.
     openai_api_key: str | None = None
     llm_model: str = "gpt-4o-mini"
+    transcription_model: str = "gpt-4o-mini-transcribe"
     # Set only for models that support reasoning effort. gpt-4o-mini does not need it.
     llm_effort: str | None = None
+
+    # VoiceLab (api.voicelab.uz) speech. Unset key => voice input and read-aloud are
+    # skipped and logged; nothing clinical depends on them.
+    voicelab_api_key: str | None = None
+    voicelab_language: str = "uz"
+    voicelab_voice_id: str = "voice_01J9NEUTRAL0000000000000001"  # Gulnoza, system voice
+    voicelab_speed: float = 1.0
 
     # OCR is off for now (team decision 2026-09-19): the doctor reads and compares the
     # photos himself. The worker job stays; setting this True re-enables it for new uploads.

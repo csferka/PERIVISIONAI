@@ -12,6 +12,9 @@ x-backend-env: &backend-env
   JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me-0123456789}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+  TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-gpt-4o-mini-transcribe}
+  OCR_ENABLED: ${OCR_ENABLED:-false}
+  VOICELAB_API_KEY: ${VOICELAB_API_KEY:-}
 
 services:
   api:

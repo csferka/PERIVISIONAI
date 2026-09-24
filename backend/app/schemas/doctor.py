@@ -39,6 +39,7 @@ class AlertOut(BaseModel):
     symptoms: list[str]  # Uzbek labels, rendered as chips
     rules: list[dict[str, Any]]
     explanation_uz: str | None
+    patient_note: str | None = None
     appointment_at: datetime | None = None  # for appointment_declined alerts
     new_documents: int | None = None  # for documents_uploaded alerts: unreviewed uploads
 
@@ -142,6 +143,7 @@ class PatientDetail(BaseModel):
     mahalla: str | None
     address: str | None
     consent_at: datetime | None
+    ai_processing_allowed: bool
     clinic_name: str
     health_conditions: list[HealthConditionView]
     pregnancy: PregnancyView | None
@@ -162,6 +164,7 @@ class TimelineEntry(BaseModel):
     zone: Zone | None  # None when scoring failed
     score: float | None
     red_flag: bool
+    patient_note: str | None = None
 
 
 class ZonePoint(BaseModel):

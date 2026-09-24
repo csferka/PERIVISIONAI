@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { Card, Chip } from "@/components/ui";
+import { Card, Chip, LinkButton } from "@/components/ui";
 import { AuthImage } from "@/components/ui/AuthImage";
 import { api } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -88,9 +86,14 @@ export function DocumentStrip({ patientId, documents }: { patientId: string; doc
       title="Hujjatlar"
       action={
         documents.length > 0 ? (
-          <Link href={`/patients/${patientId}/documents`} className="text-sm font-medium text-accent hover:underline">
-            Solishtirish{unreviewed ? ` (${unreviewed} yangi)` : ""}
-          </Link>
+          <div className="flex items-center gap-2">
+            <LinkButton href={`/patients/${patientId}/documents`} className="min-h-8 px-2.5 py-1">
+              Solishtirish{unreviewed ? ` (${unreviewed} yangi)` : ""}
+            </LinkButton>
+            <LinkButton href={`/patients/${patientId}/documents#ai`} className="min-h-8 px-2.5 py-1">
+              AI savol
+            </LinkButton>
+          </div>
         ) : null
       }
     >

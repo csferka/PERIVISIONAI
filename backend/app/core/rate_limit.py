@@ -40,3 +40,22 @@ def check_login_rate(audience: str, email: str) -> None:
         return
     if attempts > get_settings().login_attempts_per_minute:
         raise RateLimitedError("Too many login attempts. Try again in a minute.")
+
+
+def check_ai_rate(audience: str, user_id: str, limit: int) -> None:
+    """Bound paid medical-AI calls. Fail closed if the counter is unavailable."""
+    key = f"rl:ai:{audience}:{user_id}"
+    try:
+        client = _client()
+        attempts = client.incr(key)
+        if attempts == 1:
+            client.expire(key, WINDOW_SECONDS)
+    except redis.RedisError as exc:
+        logger.warning("ai_rate_limit_unavailable", extra={"audience": audience})
+        raise AppError(
+            "AI xizmati vaqtincha ishlamayapti.", code="ai_unavailable", status_code=503
+        ) from exc
+    if attempts > limit:
+        raise RateLimitedError(
+            "AI soʻrovlari chegarasiga yetdingiz. Bir daqiqadan keyin urinib koʻring."
+        )

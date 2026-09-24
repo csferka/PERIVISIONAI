@@ -118,9 +118,10 @@ def push_doctor(alert_id: str, session: Session | None = None) -> bool:
             return False
         pregnancy = s.get_one(Pregnancy, alert.pregnancy_id)
         name = s.get_one(Patient, pregnancy.patient_id).full_name or "Bemor"
-        title = (
-            "Hisoblash xatosi" if alert.kind is AlertKind.SCORING_FAILED else "Shoshilinch holat"
-        )
+        title = {
+            AlertKind.SCORING_FAILED: "Hisoblash xatosi",
+            AlertKind.REPORT_NOTE: "Yangi bemor izohi",
+        }.get(alert.kind, "Shoshilinch holat")
         return push.send(UserType.DOCTOR, alert.doctor_id, title, f"{name}: yangi ogohlantirish")
 
 

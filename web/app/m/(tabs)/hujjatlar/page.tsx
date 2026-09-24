@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { BigButton, FormError, Screen } from "@/components/mother/ui";
 import { AuthImage } from "@/components/ui/AuthImage";
 import { ErrorState, Loading } from "@/components/ui";
-import { useDocuments, useUploadDocument } from "@/hooks/mother";
+import { useAiConsent, useDocuments, useSetAiConsent, useUploadDocument } from "@/hooks/mother";
 import { errorMessage, motherApi } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { shrinkImage } from "@/lib/image";
@@ -55,6 +55,8 @@ function Status({ doc }: { doc: MotherDocument }) {
 export default function Hujjatlar() {
   const docs = useDocuments();
   const upload = useUploadDocument();
+  const aiConsent = useAiConsent();
+  const setAiConsent = useSetAiConsent();
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<File | null>(null);
   const [prepError, setPrepError] = useState<string | null>(null);
@@ -74,6 +76,18 @@ export default function Hujjatlar() {
 
   return (
     <Screen title="Hujjatlar" subtitle="Tahlil, UTT va daftarcha sahifalarini shifokoringizga yuboring.">
+      <div className="mb-4 rounded-2xl border border-border bg-surface p-4 text-sm text-ink-2">
+        <p>Shifokoringiz AI yordamida hujjatlaringiz haqida savol berishi uchun tanlangan rasmlar Oʻzbekistondan tashqaridagi OpenAI xizmatiga yuborilishi mumkin. Bu ixtiyoriy; rozilikni istalgan vaqtda bekor qilishingiz mumkin.</p>
+        <button
+          type="button"
+          disabled={aiConsent.isPending || setAiConsent.isPending}
+          onClick={() => setAiConsent.mutate(!aiConsent.data?.enabled)}
+          className="mt-2 font-medium text-accent underline disabled:opacity-50"
+        >
+          {aiConsent.data?.enabled ? "AI roziligini bekor qilish" : "AI ishloviga rozilik berish"}
+        </button>
+        {setAiConsent.isError && <p role="alert" className="mt-2 text-zone-red">{errorMessage(setAiConsent.error)}</p>}
+      </div>
       {docs.isPending ? (
         <Loading />
       ) : docs.isError ? (

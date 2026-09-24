@@ -7,7 +7,8 @@ export type AlertKind =
   | "zone_yellow"
   | "scoring_failed"
   | "appointment_declined"
-  | "documents_uploaded";
+  | "documents_uploaded"
+  | "report_note";
 export type ZoneSource = "initial" | "symptom_report" | "checkup";
 export type UrineProtein = "negative" | "trace" | "1+" | "2+" | "3+";
 export type FetalPosition = "cephalic" | "breech" | "transverse" | "unknown";
@@ -67,6 +68,7 @@ export interface Alert {
   symptoms: string[];
   rules: FiredRule[];
   explanation_uz: string | null;
+  patient_note: string | null;
   appointment_at: string | null;
   new_documents: number | null;
 }
@@ -123,6 +125,7 @@ export interface PatientDetail {
   mahalla: string | null;
   address: string | null;
   consent_at: string | null;
+  ai_processing_allowed: boolean;
   clinic_name: string;
   health_conditions: { kind: string; code: string; label_uz: string; note: string | null }[];
   pregnancy: {
@@ -179,6 +182,28 @@ export interface TimelineEntry {
   zone: Zone | null;
   score: number | null;
   red_flag: boolean;
+  patient_note: string | null;
+}
+
+export interface SymptomTranscription {
+  text: string;
+  suggested_symptom_ids: string[];
+}
+
+export interface AiConsent {
+  enabled: boolean;
+  consent_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface DocumentAnswer {
+  answer: string;
+  sources: { number: number; id: string; doc_type: DocType; uploaded_at: string }[];
+}
+
+export interface DocumentTurn {
+  role: "user" | "assistant";
+  content: string;
 }
 
 export interface ZonePoint {

@@ -154,6 +154,16 @@ def _load_alerts(session: Session, *where, limit: int) -> list[AlertOut]:
         if e is not None and e.source is ZoneSource.SYMPTOM_REPORT
     ]
     symptoms = _report_symptoms(session, report_ids)
+    report_notes = (
+        {
+            report.id: report.patient_note
+            for report in session.scalars(
+                select(SymptomReport).where(SymptomReport.id.in_(report_ids))
+            )
+        }
+        if report_ids
+        else {}
+    )
     doc_counts = _unreviewed_documents(
         session, [p.id for a, _, p, _, _ in rows if a.kind is AlertKind.DOCUMENTS_UPLOADED]
     )
@@ -172,6 +182,7 @@ def _load_alerts(session: Session, *where, limit: int) -> list[AlertOut]:
             symptoms=[label for _, label in symptoms.get(event.source_id, [])] if event else [],
             rules=event.triggered_rules if event else [],
             explanation_uz=event.explanation_uz if event else None,
+            patient_note=report_notes.get(event.source_id) if event else None,
             appointment_at=appointment_at,
             new_documents=doc_counts.get(pregnancy.id)
             if alert.kind is AlertKind.DOCUMENTS_UPLOADED
@@ -390,6 +401,10 @@ def patient_detail(session: Session, doctor: Doctor, patient_id: uuid.UUID) -> P
         mahalla=patient.mahalla,
         address=patient.address,
         consent_at=patient.consent_at,
+        ai_processing_allowed=(
+            patient.ai_processing_consent_at is not None
+            and patient.ai_processing_revoked_at is None
+        ),
         clinic_name=session.get_one(Clinic, doctor.clinic_id).name,
         health_conditions=[
             HealthConditionView(
@@ -440,6 +455,7 @@ def timeline(
             zone=r.resulting_zone,
             score=float(r.computed_score) if r.computed_score is not None else None,
             red_flag=r.id in red_flag_reports,
+            patient_note=r.patient_note,
         )
         for r in reports
     ]

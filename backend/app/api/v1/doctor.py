@@ -8,8 +8,10 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.deps import CurrentDoctor, DbSession, require_doctor
 from app.core.envelope import Envelope
+from app.core.rate_limit import check_ai_rate
 from app.engine import Zone
 from app.models.enums import AlertStatus
+from app.schemas.clinical_ai import DocumentAnswerOut, DocumentQuestionIn
 from app.schemas.directory import InviteCodeOut
 from app.schemas.doctor import (
     ActionIn,
@@ -26,7 +28,7 @@ from app.schemas.doctor import (
     TimelineEntry,
     ZonePoint,
 )
-from app.services import care, doctor_views, documents
+from app.services import ai_consent, care, clinical_ai, doctor_views, documents
 from app.services import checkup as checkup_service
 from app.services import invite as invite_service
 
@@ -178,6 +180,24 @@ def document_file(
     data, content_type = documents.file_for_doctor(session, doctor, patient_id, document_id)
     return Response(
         data, media_type=content_type, headers={"Cache-Control": "private, max-age=300"}
+    )
+
+
+@router.post("/patients/{patient_id}/documents/ask", response_model=Envelope[DocumentAnswerOut])
+def ask_about_documents(
+    patient_id: uuid.UUID,
+    body: DocumentQuestionIn,
+    doctor: CurrentDoctor,
+    session: DbSession,
+) -> Envelope[DocumentAnswerOut]:
+    # Scope the patient before charging/rate-limiting any model request.
+    ai_consent.require(doctor_views.owned_patient(session, doctor, patient_id))
+    doctor_views.owned_active_pregnancy(session, doctor, patient_id)
+    check_ai_rate("doctor_documents", str(doctor.id), 10)
+    return Envelope(
+        data=clinical_ai.answer_documents(
+            session, doctor, patient_id, body.document_ids, body.question.strip(), body.history
+        )
     )
 
 

@@ -35,6 +35,7 @@ class AlertKind(StrEnum):
     SCORING_FAILED = "scoring_failed"
     APPOINTMENT_DECLINED = "appointment_declined"
     DOCUMENTS_UPLOADED = "documents_uploaded"  # review + compare with the previous visit
+    REPORT_NOTE = "report_note"  # free-text symptom context requires a doctor's review
 
 
 class AlertStatus(StrEnum):

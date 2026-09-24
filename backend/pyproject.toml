@@ -21,6 +21,7 @@ dependencies = [
   "tzdata>=2024.1",
   "pyyaml>=6,<7",
   "openai>=3,<4",
+  "voicelab-sdk>=0.1,<1",
   "rq>=2,<3",
   "minio>=7.2,<8",
   "python-multipart>=0.0.9",

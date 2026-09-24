@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { motherApi } from "@/lib/api";
 import type {
+  AiConsent,
   DocType,
   EmergencyContacts,
   HealthOption,
@@ -15,9 +16,11 @@ import type {
   RedeemResult,
   ReportResult,
   SymptomOption,
+  SymptomTranscription,
 } from "@/lib/types";
 
 const keys = {
+  aiConsent: ["m", "ai-consent"] as const,
   me: ["m", "me"] as const,
   inbox: ["m", "inbox"] as const,
   documents: ["m", "documents"] as const,
@@ -26,6 +29,22 @@ const keys = {
   symptoms: ["m", "symptoms"] as const,
   healthOptions: ["m", "health-options"] as const,
 };
+
+export function useAiConsent() {
+  return useQuery({
+    queryKey: keys.aiConsent,
+    queryFn: async () => (await motherApi.get<AiConsent>("/patient/ai-consent")).data,
+  });
+}
+
+export function useSetAiConsent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) =>
+      (await motherApi.put<AiConsent>("/patient/ai-consent", { enabled })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.aiConsent }),
+  });
+}
 
 export function useMotherMe() {
   return useQuery({
@@ -61,8 +80,26 @@ export function useHealthOptions() {
 
 export function useSubmitReport() {
   return useMutation({
-    mutationFn: async (symptomIds: string[]) =>
-      (await motherApi.post<ReportResult>("/symptom-reports", { symptom_ids: symptomIds })).data,
+    mutationFn: async ({ symptomIds, patientNote }: { symptomIds: string[]; patientNote: string }) =>
+      (await motherApi.post<ReportResult>("/symptom-reports", {
+        symptom_ids: symptomIds,
+        patient_note: patientNote.trim() || null,
+      })).data,
+  });
+}
+
+export function useTranscribeSymptoms() {
+  return useMutation({
+    mutationFn: async (audio: Blob) => {
+      const form = new FormData();
+      const extension = audio.type.includes("m4a") ? "m4a"
+        : audio.type.includes("mp4") ? "mp4"
+        : audio.type.includes("mpeg") ? "mp3"
+        : audio.type.includes("wav") ? "wav"
+        : audio.type.includes("ogg") ? "ogg" : "webm";
+      form.append("file", audio, `shikoyat.${extension}`);
+      return (await motherApi.upload<SymptomTranscription>("/symptom-reports/transcribe", form)).data;
+    },
   });
 }
 

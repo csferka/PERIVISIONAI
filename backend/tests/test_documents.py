@@ -68,8 +68,14 @@ def ocr_on(monkeypatch) -> None:
     monkeypatch.setattr(get_settings(), "ocr_enabled", True)
 
 
+@pytest.fixture
+def ocr_off(monkeypatch) -> None:
+    """Pinned, so the result does not depend on OCR_ENABLED in the developer's .env."""
+    monkeypatch.setattr(get_settings(), "ocr_enabled", False)
+
+
 def test_upload_stores_file_without_ocr_by_default(
-    client: TestClient, session: Session, fake_storage, enqueued
+    client: TestClient, session: Session, fake_storage, enqueued, ocr_off
 ) -> None:
     """OCR is off (team decision): the photo is stored for the doctor to read himself."""
     _, patient, pregnancy = _mother(session)

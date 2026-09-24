@@ -95,6 +95,17 @@ class SymptomOut(BaseModel):
 
 class SymptomReportIn(BaseModel):
     symptom_ids: list[uuid.UUID] = Field(min_length=1, max_length=40)
+    patient_note: str | None = Field(default=None, max_length=1000)
+
+
+class AiConsentIn(BaseModel):
+    enabled: bool
+
+
+class AiConsentOut(BaseModel):
+    enabled: bool
+    consent_at: datetime | None
+    revoked_at: datetime | None
 
 
 class SymptomReportOut(BaseModel):

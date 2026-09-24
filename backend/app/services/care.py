@@ -209,6 +209,18 @@ def inbox(
     return out, {"unread": unread}
 
 
+def message_text(session: Session, patient: Patient, notification_id: uuid.UUID) -> str:
+    """The inbox entry as one spoken line. Scoped to the caller, like every other lookup."""
+    note = session.scalar(
+        select(Notification).where(
+            Notification.id == notification_id, Notification.patient_id == patient.id
+        )
+    )
+    if note is None:
+        raise NotFoundError("Notification not found.", code="notification_not_found")
+    return f"{note.title_uz}. {note.body_uz}"
+
+
 def mark_read(session: Session, patient: Patient, notification_id: uuid.UUID) -> None:
     updated = session.execute(
         update(Notification)

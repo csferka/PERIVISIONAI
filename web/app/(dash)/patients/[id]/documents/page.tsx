@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import { AuthImage } from "@/components/ui/AuthImage";
-import { Button, EmptyState, ErrorState, Loading } from "@/components/ui";
+import { DocumentAssistant } from "@/components/patients/DocumentAssistant";
+import { Button, EmptyState, ErrorState, LinkButton, Loading } from "@/components/ui";
 import { useDocumentComparison, usePatient, useReviewDocuments } from "@/hooks/queries";
 import { api, errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
@@ -72,11 +73,16 @@ export default function CompareDocumentsPage() {
       </Link>
       <header className="mt-3 mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-ink">Hujjatlarni solishtirish</h1>
+          <h1 className="text-xl font-semibold text-ink">Hujjatlar</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Oldingi tashrif va yangi yuklanganlar yonma-yon. Rasm ustiga bosing — toʻliq ochiladi.
           </p>
         </div>
+        {patient.data && patient.data.documents.length > 0 && (
+          <LinkButton href="#ai" className="ml-auto">
+            AI yordamchi — hujjat boʻyicha savol
+          </LinkButton>
+        )}
         {unreviewed > 0 && (
           <Button
             loading={review.isPending}
@@ -116,6 +122,11 @@ export default function CompareDocumentsPage() {
               <Column patientId={id} visit={current} type={t.key} />
             </div>
           ))}
+        </div>
+      )}
+      {patient.data && patient.data.documents.length > 0 && (
+        <div id="ai" className="mt-6 scroll-mt-6">
+          <DocumentAssistant patientId={id} documents={patient.data.documents} aiAllowed={patient.data.ai_processing_allowed} />
         </div>
       )}
     </div>

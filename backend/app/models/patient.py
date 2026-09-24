@@ -46,6 +46,9 @@ class Patient(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     # Medical data: record when she agreed (design §5).
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Separate opt-in for sending audio/document content to an external AI provider.
+    ai_processing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ai_processing_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Pregnancy(UUIDPrimaryKeyMixin, TimestampMixin, Base):

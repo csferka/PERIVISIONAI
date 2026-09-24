@@ -22,6 +22,11 @@ export function SymptomTimeline({ entries }: { entries: TimelineEntry[] }) {
               ))}
             </div>
             {e.red_flag && <p className="mt-1 text-xs font-medium text-ink">Shoshilinch belgi</p>}
+            {e.patient_note && (
+              <p className="mt-2 whitespace-pre-wrap rounded-lg bg-surface-2 p-2 text-sm text-ink-2">
+                Bemor izohi: {e.patient_note}
+              </p>
+            )}
           </div>
           <div className="shrink-0 text-right">
             {e.zone ? <ZoneBadge zone={e.zone} size="sm" /> : <span className="text-xs text-ink-muted">Hisoblanmadi</span>}

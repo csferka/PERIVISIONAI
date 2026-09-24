@@ -6,6 +6,8 @@ from app.core.deps import CurrentPatient, DbSession, require_patient
 from app.core.envelope import Envelope
 from app.schemas.directory import RedeemCodeIn, RedeemCodeOut
 from app.schemas.patient import (
+    AiConsentIn,
+    AiConsentOut,
     ConsentOut,
     EmergencyContactsOut,
     HealthConditionOut,
@@ -16,10 +18,22 @@ from app.schemas.patient import (
     ProfileIn,
     ProfileOut,
 )
+from app.services import ai_consent, onboarding
 from app.services import invite as invite_service
-from app.services import onboarding
 
 router = APIRouter(dependencies=[Depends(require_patient)])
+
+
+@router.get("/ai-consent", response_model=Envelope[AiConsentOut])
+def get_ai_consent(patient: CurrentPatient) -> Envelope[AiConsentOut]:
+    return Envelope(data=ai_consent.current(patient))
+
+
+@router.put("/ai-consent", response_model=Envelope[AiConsentOut])
+def set_ai_consent(
+    body: AiConsentIn, patient: CurrentPatient, session: DbSession
+) -> Envelope[AiConsentOut]:
+    return Envelope(data=ai_consent.set_enabled(session, patient, body.enabled))
 
 
 @router.post("/redeem-code", response_model=Envelope[RedeemCodeOut])

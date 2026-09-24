@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 
 from app.core.deps import CurrentPatient, DbSession, require_patient
 from app.core.envelope import Envelope
+from app.core.rate_limit import check_ai_rate
 from app.models.enums import DocumentType
 from app.schemas.patient import MotherAppointmentOut, MotherDocumentOut, NotificationOut
-from app.services import care, documents
+from app.services import ai_consent, care, documents, speech
 
 router = APIRouter(dependencies=[Depends(require_patient)])
 
@@ -25,6 +26,22 @@ def mark_notification_read(
     notification_id: uuid.UUID, patient: CurrentPatient, session: DbSession
 ) -> None:
     care.mark_read(session, patient, notification_id)
+
+
+@router.get("/notifications/{notification_id}/speech", response_class=Response)
+def notification_speech(
+    notification_id: uuid.UUID, patient: CurrentPatient, session: DbSession
+) -> Response:
+    """Design M6: she can listen to a message instead of reading it (VoiceLab, Uzbek).
+
+    Her text leaves the server, so it sits behind the same AI consent as voice input.
+    """
+    ai_consent.require(patient)
+    check_ai_rate("patient_tts", str(patient.id), 30)
+    audio = speech.synthesize(care.message_text(session, patient, notification_id))
+    return Response(
+        audio, media_type="audio/wav", headers={"Cache-Control": "private, max-age=3600"}
+    )
 
 
 @router.get("/appointments", response_model=Envelope[list[MotherAppointmentOut]])

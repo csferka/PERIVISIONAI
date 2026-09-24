@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 
 import { ApiError, errorMessage } from "@/lib/api";
 
@@ -38,6 +38,28 @@ export function Button({
       {loading && <Spinner small />}
       {children}
     </button>
+  );
+}
+
+/** A Link that looks like a Button — for navigation that is a primary action, not a hint. */
+export function LinkButton({
+  variant = "secondary",
+  className,
+  children,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: Variant }) {
+  return (
+    <a
+      className={cx(
+        "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold",
+        "transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        VARIANT[variant],
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </a>
   );
 }
 

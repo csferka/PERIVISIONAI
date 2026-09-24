@@ -23,6 +23,15 @@ market, business model, roadmap, and team overview.
 - Uploaded documents remain available for doctor review and side-by-side comparison.
 - The optional LLM produces a short, de-identified explanation for the doctor only; its output
   cannot modify clinical state.
+- Voice input only pre-fills the Shikoyat form; the patient confirms the text before anything is
+  submitted, and a transcript never reaches the rules engine on its own.
+- Optional voice entry transcribes patient audio and proposes symptom choices. The patient must
+  review and confirm them; only selected symptoms influence the zone. The confirmed transcript
+  is kept as a doctor-visible note and creates a review alert when no zone alert exists, while
+  raw audio is not stored by this application.
+- Optional document Q&A sends only the selected patient's document images to the configured
+  OpenAI model after a separate patient opt-in. Answers link back to the original documents;
+  the doctor must verify clinical facts in the images.
 
 ## Architecture
 
@@ -46,6 +55,7 @@ flowchart LR
 | Documents | MinIO | Private medical-document storage |
 | Web | Next.js, React, TanStack Query | Doctor and mobile patient portals |
 | Rules | Versioned YAML and Python engine | Deterministic zone evaluation |
+| Voice | VoiceLab | Uzbek speech-to-text and read-aloud, patient side only |
 
 ## Quick start with Docker
 
@@ -135,12 +145,32 @@ replace every credential for a deployment. The following files are intentionally
 `OPENAI_API_KEY` is optional. Without it, AI explanations are skipped and zone evaluation continues
 normally. Do not put a real key in `.env.example`, source files, screenshots, issues, or commits.
 
+`VOICELAB_API_KEY` is optional and powers the Uzbek voice features through VoiceLab
+(`api.voicelab.uz`): speech-to-text for the Shikoyat form, and read-aloud of inbox messages and
+symptom lines. Without it those buttons report that voice is unavailable and every screen still
+works by typing and tapping. Generated speech is cached in MinIO keyed by a hash of the text, so a
+repeated line costs one generation, not one per tap.
+
+The optional AI features require explicit patient AI consent. Symptom suggestions on top of a
+transcript and document-image questions use `LLM_MODEL=gpt-4o-mini` and need the OpenAI key; the
+transcript itself does not. Audio transcription and vision are request-scoped; the application does
+not persist raw audio or the doctor chat. A patient can revoke AI consent in their portal; the
+doctor document assistant then becomes unavailable for that patient.
+
+`OCR_ENABLED` turns printed-document OCR back on (local Tesseract, `rus+uzb+eng`). It applies to
+uploads made after the change; documents already stored keep their status.
+
 ## Privacy and deployment
 
 Production infrastructure, databases, documents, logs, replicas, and backups are intended to be
 hosted in Uzbekistan. Enabling an external LLM introduces a separate cross-border processing
 boundary even when the prompt is de-identified; review this legally and clinically before using
 real patient data. See [`SECURITY.md`](SECURITY.md) for reporting and deployment guidance.
+Unlike the brief zone explanation, voice recordings and document images can contain identifying
+medical information. Voice goes to VoiceLab and document images to OpenAI; the patient-facing UI
+names the service that receives each one.
+The in-app opt-in is a prototype control, not a substitute for a reviewed privacy notice,
+processor agreement, clinical validation, and applicable legal consent requirements.
 
 ## Repository structure
 

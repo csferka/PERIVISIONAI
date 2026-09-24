@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
+import { SpeakButton } from "@/components/mother/SpeakButton";
 import { Screen } from "@/components/mother/ui";
 import { cx, ErrorState, Loading } from "@/components/ui";
 import { useAnswerAppointment, useInbox, useMarkRead } from "@/hooks/mother";
@@ -53,7 +54,10 @@ export default function Xabarlar() {
                     <p className="font-semibold text-ink">{item.title_uz}</p>
                     <time className="shrink-0 text-xs text-ink-muted">{timeAgo(item.created_at)}</time>
                   </div>
-                  <p className="mt-1.5 text-base leading-relaxed text-ink-2">{item.body_uz}</p>
+                  <div className="mt-1.5 flex items-start gap-3">
+                    <p className="flex-1 text-base leading-relaxed text-ink-2">{item.body_uz}</p>
+                    <SpeakButton path={`/notifications/${item.id}/speech`} label={item.title_uz} />
+                  </div>
                 </div>
               )}
             </li>

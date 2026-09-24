@@ -14,6 +14,7 @@ const KIND_TITLE: Record<Alert["kind"], string | null> = {
   scoring_failed: "Xavf darajasini hisoblab boʻlmadi — bemorni oʻzingiz baholang",
   appointment_declined: "Bemor qabul vaqtini rad etdi",
   documents_uploaded: "Yangi hujjatlar yuklandi — oʻtgan tashrif bilan solishtiring",
+  report_note: "Bemor qoʻshimcha izoh yubordi — matnni tekshiring",
 };
 
 export function AlertRow({
@@ -83,6 +84,11 @@ export function AlertRow({
             <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink-2">
               <span className="font-medium text-ink">Izoh (AI): </span>
               {alert.explanation_uz}
+            </p>
+          )}
+          {alert.patient_note && (
+            <p className="mt-2 whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink-2">
+              <span className="font-medium text-ink">Bemor izohi: </span>{alert.patient_note}
             </p>
           )}
         </div>

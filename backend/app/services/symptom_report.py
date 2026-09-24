@@ -44,13 +44,22 @@ class _Outcome:
     alert: Alert | None = None
 
 
-def submit(session: Session, patient: Patient, symptom_ids: list[uuid.UUID]) -> SymptomReportOut:
+def submit(
+    session: Session,
+    patient: Patient,
+    symptom_ids: list[uuid.UUID],
+    patient_note: str | None = None,
+) -> SymptomReportOut:
     if patient.doctor_id is None:
         raise ConflictError("Enter your doctor's invite code first.", code="doctor_not_bound")
     pregnancy = onboarding.active_pregnancy(session, patient, lock=True)
     symptoms = _load_symptoms(session, symptom_ids)
 
-    report = SymptomReport(pregnancy_id=pregnancy.id, submitted_at=clock.now())
+    report = SymptomReport(
+        pregnancy_id=pregnancy.id,
+        submitted_at=clock.now(),
+        patient_note=patient_note.strip() or None if patient_note else None,
+    )
     session.add(report)
     session.flush()
     session.add_all(ReportSymptom(symptom_report_id=report.id, symptom_id=s.id) for s in symptoms)
@@ -79,6 +88,13 @@ def _load_symptoms(session: Session, ids: list[uuid.UUID]) -> list[Symptom]:
     symptoms = session.scalars(select(Symptom).where(Symptom.id.in_(ids))).all()
     if len(symptoms) != len(ids):
         raise AppError("Unknown symptom id.", code="unknown_symptom")
+    if any(s.is_red_flag for s in symptoms):
+        # Not offered on her screen any more, so this can only be a stale or crafted
+        # request. Her emergency route is the contacts screen, not a report.
+        raise AppError(
+            "Bu belgi boʻyicha darhol shifokorga yoki 103 ga qoʻngʻiroq qiling.",
+            code="emergency_symptom",
+        )
     return sorted(symptoms, key=lambda s: s.sort_order)
 
 
@@ -114,6 +130,8 @@ def _record_result(
     outcome = _Outcome(report, zone=result.zone, event=event)
 
     kind = _alert_kind(previous, result)
+    if kind is None and report.patient_note:
+        kind = AlertKind.REPORT_NOTE
     if kind is not None:
         outcome.alert = Alert(
             kind=kind,
@@ -170,9 +188,11 @@ def _enqueue_jobs(outcome: _Outcome) -> None:
     if outcome.alert is not None and outcome.alert.kind in (
         AlertKind.ZONE_RED,
         AlertKind.SCORING_FAILED,
+        AlertKind.REPORT_NOTE,
     ):
         jobs.enqueue("push_doctor", alert_id=outcome.alert.id)
-        jobs.enqueue("red_alert_reminder", alert_id=outcome.alert.id)
+        if outcome.alert.kind in (AlertKind.ZONE_RED, AlertKind.SCORING_FAILED):
+            jobs.enqueue("red_alert_reminder", alert_id=outcome.alert.id)
 
 
 def _patient_response(outcome: _Outcome) -> SymptomReportOut:

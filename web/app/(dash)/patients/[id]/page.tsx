@@ -11,7 +11,7 @@ import { ProjectionPanel } from "@/components/patients/ProjectionChart";
 import { SymptomTimeline } from "@/components/patients/SymptomTimeline";
 import { ZoneBadge } from "@/components/patients/ZoneBadge";
 import { ZoneChart } from "@/components/patients/ZoneChart";
-import { Button, Card, EmptyState, ErrorState, Loading } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, LinkButton, Loading } from "@/components/ui";
 import { usePatient, useProjection, useSymptomLabels, useTimeline, useZoneHistory } from "@/hooks/queries";
 import { formatWeek } from "@/lib/format";
 import type { CheckupResult } from "@/lib/types";
@@ -32,6 +32,7 @@ export default function PatientPage() {
   if (patient.isError) return <ErrorState error={patient.error} onRetry={() => patient.refetch()} />;
   const p = patient.data;
   const pregnancy = p.pregnancy;
+  const unreviewedDocuments = p.documents.filter((d) => !d.reviewed_at).length;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -53,6 +54,16 @@ export default function PatientPage() {
             <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="text-sm font-medium text-accent hover:underline">
               {p.phone}
             </a>
+          )}
+          {p.documents.length > 0 && (
+            <LinkButton href={`/patients/${id}/documents`}>
+              Hujjatlar · solishtirish va savol
+              {unreviewedDocuments > 0 && (
+                <span className="rounded-full bg-accent px-1.5 text-xs font-medium text-white">
+                  {unreviewedDocuments} yangi
+                </span>
+              )}
+            </LinkButton>
           )}
           {pregnancy && <Button onClick={() => setCheckupOpen(true)}>Yangi koʻrik</Button>}
         </div>
