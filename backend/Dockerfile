@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 # PYTHONPATH makes the source tree importable from every entry point (uvicorn, rq, alembic),
 # not only from ones that add the working directory to sys.path themselves.
